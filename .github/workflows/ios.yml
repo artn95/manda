@@ -1,0 +1,37 @@
+name: iOS Мандавошка
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ios/**"
+      - "index.html"
+      - ".github/workflows/ios.yml"
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Copy game page into the app
+        run: cp index.html ios/Resources/index.html
+      - name: Generate project
+        working-directory: ios
+        run: xcodegen
+      - name: Build (unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild -project Mandavoshka.xcodeproj -scheme Mandavoshka -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            SYMROOT=$PWD/build build
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/Mandavoshka.app Payload/
+          zip -qry Mandavoshka-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mandavoshka-unsigned-ipa
+          path: ios/Mandavoshka-unsigned.ipa
