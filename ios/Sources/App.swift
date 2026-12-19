@@ -32,6 +32,11 @@ struct GameView: UIViewRepresentable {
         web.isOpaque = false
         web.backgroundColor = .clear
         web.scrollView.bounces = false
+        web.scrollView.alwaysBounceVertical = false
+        web.scrollView.alwaysBounceHorizontal = false
+        web.scrollView.isScrollEnabled = false   // the page itself never scrolls or rubber-bands
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.backgroundColor = UIColor(red: 0.23, green: 0.15, blue: 0.09, alpha: 1)
         web.uiDelegate = context.coordinator
         if let url = Bundle.main.url(forResource: "index", withExtension: "html") {
             web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
