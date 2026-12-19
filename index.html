@@ -244,7 +244,8 @@ function draw(){
   const acts=S.phase=='move'&&S.human[S.cur]&&S.winner==null&&!busy?actions().filter(a=>a.buy==null):[];
   const can=[...new Set(acts.map(a=>a.k))];
   if(acts.length){const P=S.pcs[S.cur],k0=P.indexOf(PAD),six=S.dice.some((d,i)=>d==6&&!S.used[i]);
-    if(k0>=0&&six&&acts.some(a=>a.k==k0&&a.di!='s'&&S.dice[a.di]!=6))P.forEach((v,k)=>{if((v==YARD||v==SWAMP)&&!can.includes(k))can.push(k)})}if(!can.includes(pick))pick=null;
+    const exitAfter=a=>{const u=applySim(a);const ok=actions().some(x=>S.pcs[S.cur][x.k]==YARD||S.pcs[S.cur][x.k]==SWAMP?x.to==PAD:false);u();return ok};
+    if(k0>=0&&six&&acts.some(a=>a.k==k0&&a.di!='s'&&!a.hide&&!a.jump&&exitAfter(a)))P.forEach((v,k)=>{if((v==YARD||v==SWAMP)&&!can.includes(k))can.push(k)})}if(!can.includes(pick))pick=null;
   let h='';
   const put=([r,c],inner,cls='',style='')=>h+=`<div class="c ${cls}" data-rc="${r},${c}" style="grid-area:${r+1}/${c+1};${style}">${inner}</div>`;
   RING.forEach(x=>put(x,FLYC.has(key(x))?svg(spiral):'',FLYC.has(key(x))?'flyc':''));
@@ -272,8 +273,10 @@ function draw(){
       actions().filter(a=>a.k==pick&&a.buy==null&&a.di!='s').forEach(a2=>{const c=key(dest(a2));if(!DSTMAP[c])DSTMAP[c]={combo:[a1,a2],k:pick}});undo()});
     // start square taken by your own piece: tap a piece in the mandala and the square N ahead — the piece on start goes N, the new one comes out on the 6
     const pv=S.pcs[S.cur][pick],k0=S.pcs[S.cur].indexOf(PAD);
-    if((pv==YARD||pv==SWAMP)&&k0>=0)acts.filter(a=>a.k==k0&&a.di!='s'&&!a.hide&&!a.jump&&S.dice[a.di]!=6).forEach(a1=>{const c=key(dest(a1));const undo=applySim(a1);
-      const a2=actions().find(x=>x.k==pick&&x.to==PAD);undo();if(a2&&!DSTMAP[c])DSTMAP[c]={combo:[a1,a2],k:pick}})}
+    if((pv==YARD||pv==SWAMP)&&k0>=0){const padC=key(rotK(START0,S.cur));
+      acts.filter(a=>a.k==k0&&a.di!='s'&&!a.hide&&!a.jump).sort((x,y)=>(S.dice[x.di]==6)-(S.dice[y.di]==6)).forEach(a1=>{const c=key(dest(a1));const undo=applySim(a1);
+        const a2=actions().find(x=>x.k==pick&&x.to==PAD);undo();
+        if(a2){if(!DSTMAP[c])DSTMAP[c]={combo:[a1,a2],k:pick};if(!DSTMAP[padC])DSTMAP[padC]={combo:[a1,a2],k:pick}}})}}
   if(S.phase=='first'||S.phase=='firstwait'||S.showFirst)for(const q in (S.frolls||{})){const [r,c]=rotK([0,4],+q),v=S.frolls[q];
     h+=`<div class="fdie" style="grid-area:${r+1}/${c+1};border-color:${COLORS[q]}" title="${NAMES[q]}: ${v}">${[0,1,2,3,4,5,6,7,8].map(j=>`<i style="visibility:${DP[v].includes(j)?'visible':'hidden'}"></i>`).join('')}</div>`}
   (S.dpos||[]).forEach(([x,y,r],i)=>{if(S.dice[i]==null)return;
