@@ -13,8 +13,65 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
-main{max-width:1240px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
-@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#game{max-width:760px;margin:auto;padding:8px 12px 16px;display:flex;flex-direction:column;gap:12px;min-height:100dvh}
+#game[hidden],#menu[hidden]{display:none}
+#game #board{margin:6px auto 0;width:min(100%,calc(100dvh - 300px));min-width:min(100%,330px)}
+#rollb{white-space:nowrap}
+.top{display:flex;align-items:center;gap:10px;min-height:48px}
+.top .ttl{font:400 22px/1 "Russo One",sans-serif;letter-spacing:.5px}
+.top .turnchip{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:15px;margin-left:auto}
+.top .turnchip .dot{width:16px;height:16px}
+.ib{flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:#ffffff14;color:var(--wood);border:2px solid #e2c59566;box-shadow:inset 0 1px 0 #fff2,0 3px 8px #0006}
+.ib:hover{background:#ffffff24}
+.ib svg{width:24px;height:24px}
+.ib.info{font:italic 700 24px/1 Georgia,"Times New Roman",serif}
+.ctrl{width:min(100%,calc(100dvh - 250px));min-width:min(100%,330px);margin:4px auto 0;background:linear-gradient(#5a3518,#43260f);border:2px solid #7a4d27;border-radius:18px;padding:12px 14px;box-shadow:inset 0 1px 0 #fff2,0 10px 24px #0007;display:grid;grid-template-columns:auto 1fr auto;gap:8px 14px;align-items:center}
+.ctrl .dice{margin:0;gap:10px}
+.ctrl .die{width:50px;height:50px;padding:6px}
+.ctrl .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.ctrl .txt{grid-column:1/-1;min-height:3em}
+#status{font:400 19px/1.2 "Russo One",sans-serif}
+#rollb{background:linear-gradient(#f3d9a8,#d9b071);box-shadow:0 4px 0 #8a5a2b,0 6px 12px #0006;font-size:18px;padding:0 22px;min-height:50px}
+#rollb:active{translate:0 2px;box-shadow:0 2px 0 #8a5a2b}
+/* menu */
+#menu{min-height:100dvh;display:grid;place-items:center;padding:20px 14px;background:radial-gradient(ellipse at 50% 0%,#7a4a2a,transparent 70%)}
+.mcard{width:min(100%,460px);background:linear-gradient(#4d2e15,#3a2210);border:2px solid #7a4d27;border-radius:26px;padding:22px 20px 18px;box-shadow:inset 0 1px 0 #fff2,0 24px 60px #000a;text-align:center}
+.mcard img{width:132px;height:132px;border-radius:30px;box-shadow:0 10px 26px #000a;display:block;margin:0 auto 10px}
+.mcard h1{margin:0}
+.mcard h3{font:600 13px/1 Rubik,sans-serif;text-transform:uppercase;letter-spacing:1.5px;color:var(--mut);margin:18px 0 10px;text-align:left}
+.modes{display:grid;gap:8px}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;background:#ffffff10;color:var(--ink);border:2px solid transparent;font-weight:400;padding:8px 14px;border-radius:14px}
+.opt b{font-weight:600}.opt small{display:block;color:var(--mut);font-size:13px}
+.opt[aria-pressed=true]{border-color:var(--wood);background:#e2c5952a}
+.opt .ic{font-size:22px;width:28px;text-align:center}
+.sw{display:flex;gap:14px;justify-content:space-between}
+.swb{flex:1;display:grid;justify-items:center;gap:6px;background:none;color:var(--mut);font-weight:400;font-size:13px;padding:6px 0;min-height:44px}
+.swb .pc{position:relative;z-index:0;width:46px;border-width:2px;pointer-events:none}
+.swb[aria-pressed=true]{color:var(--ink);font-weight:600}
+.swb[aria-pressed=true] .pc{outline:3px solid var(--wood);outline-offset:3px}
+.big{width:100%;min-height:56px;margin-top:20px;font:400 21px "Russo One",sans-serif;background:linear-gradient(#f3d9a8,#d9b071);box-shadow:0 5px 0 #8a5a2b,0 8px 18px #0007;border-radius:16px}
+.big.alt{background:#ffffff18;color:var(--ink);box-shadow:none;margin-top:10px;font-size:18px}
+.toggles{display:grid;gap:4px;margin-top:16px;text-align:left;border-top:1px solid #ffffff1c;padding-top:12px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer}
+.tg input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;border-radius:15px;background:#ffffff26;position:relative;transition:background .2s;cursor:pointer;margin:0}
+.tg input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0006;transition:left .2s}
+.tg input:checked{background:#6fae4f}.tg input:checked::after{left:23px}
+.tg input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* sheets */
+.sheet{position:fixed;inset:0;z-index:20;background:#0009;display:none}
+.sheet.open{display:block}
+.sheet .card{position:absolute;background:linear-gradient(#4d2e15,#3a2210);border:2px solid #7a4d27;border-radius:22px;box-shadow:0 24px 60px #000c;padding:18px 18px 16px;overflow:auto;max-height:calc(100dvh - 40px)}
+#rules .card{top:14px;right:12px;width:min(calc(100% - 24px),560px);transform-origin:top right;animation:pop .22s ease-out}
+#settings .card{bottom:16px;left:50%;translate:-50% 0;width:min(calc(100% - 24px),440px);transform-origin:bottom center;animation:pop .22s ease-out}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+@media(prefers-reduced-motion:reduce){.sheet .card{animation:none}}
+.card .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.card h2{font:400 24px/1.1 "Russo One",sans-serif;margin:0}
+.rl{display:grid;gap:10px;margin:8px 0 0;padding:0;list-style:none}
+.rl li{display:grid;grid-template-columns:34px 1fr;gap:10px;background:#ffffff0d;border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.45}
+.rl li .e{font-size:22px;text-align:center}
+.rl b{color:#f3d9a8}
+#log{max-height:180px}
 h1{font:400 clamp(32px,5vw,48px)/1.05 "Russo One",sans-serif;margin:4px 0 6px}
 .sub{color:var(--mut);margin:0 0 14px}
 #board{position:relative;width:min(100%,86vh);aspect-ratio:1;margin:auto;border-radius:10px;padding:2.2%;
@@ -30,6 +87,8 @@ box-shadow:0 0 0 10px #5a3518,0 0 0 13px #3a210e,0 20px 50px #000a;display:grid;
 .pc.picked{outline:4px solid #fff;animation:none;transform:scale(1.12)}
 .dst{z-index:7;align-self:center;justify-self:center;width:64%;aspect-ratio:1;border-radius:50%;padding:0;min-height:0;border:3px dashed #1f5fd0;background:#ffffffcc;color:#1a2f60;font:400 clamp(10px,1.6vw,15px) 'Russo One';cursor:pointer;box-shadow:0 0 0 3px #fff8}
 .dst:hover,.dst:focus-visible{background:#fff;outline:3px solid #1f5fd0}
+.fdie{z-index:4;align-self:center;justify-self:center;width:84%;aspect-ratio:1;border-radius:16%;background:#fffaf0;border:3px solid;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9%;box-shadow:0 2px 4px #0006}
+.fdie i{border-radius:50%;background:#2a1a0e;margin:10%;visibility:hidden}
 .jail{z-index:4;display:grid;gap:2px;align-content:start;padding:3px;background:#5a35184d;border:1.5px dashed var(--line);border-radius:10px}
 .jail .mini2{width:100%;border-width:1px;box-shadow:0 1px 2px #0008;cursor:default}
 
@@ -85,42 +144,67 @@ details li{margin:4px 0}
 </style>
 </head>
 <body>
-<main>
-<section>
+<div id="menu" hidden>
+<div class="mcard">
+<img alt="" src="data:image/jpeg;base64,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">
 <h1>Мандавошка</h1>
-<p class="sub">Доска-крест на четверых, два кубика, по пять фишек. Обойди круг и загони всех домой.</p>
-<div id="board"></div>
-</section>
-<aside>
-<div class="panel"><div class="turn"><div class="dice"><button class="die" id="d0" aria-label="Кубик 1"></button><button class="die" id="d1" aria-label="Кубик 2"></button><span id="extra"></span></div></div>
-<div id="status">…</div><div id="hint"></div><div class="row" style="margin-top:10px"><button id="rollb">Бросить кубики</button><button id="buyb" hidden>Выкупить фишку за 6</button></div></div>
-<div class="panel" id="players"></div>
-<div class="panel">
-<div class="row" style="margin-bottom:8px"><label for="color">Твои фишки</label>
-<select id="color"><option value="2">Синие</option><option value="0">Махагон</option><option value="1">Вишнёвые</option><option value="3">Ореховые (чёрные)</option></select></div>
-<div class="row" style="margin-bottom:8px"><label for="mode">Игроки</label>
-<select id="mode"><option value="1">Я против 3 ботов</option><option value="2">2 человека и 2 бота</option><option value="3">3 человека и 1 бот</option><option value="4">4 человека за одним экраном</option><option value="0">Только боты (посмотреть)</option></select></div>
-<button id="new">Новая игра</button>
-<div class="soundrow"><label><input type="checkbox" id="snd" checked> Звук</label><label><input type="checkbox" id="shake"> Бросать встряхиванием телефона</label></div>
-<div id="shakeNote" class="sub" style="margin:4px 0 0;font-size:14px"></div>
+<p class="sub" style="margin:0">Доска-крест на четверых, два кубика, по пять фишек</p>
+<button class="big" id="contb" hidden>Продолжить игру</button>
+<h3>Кто играет</h3>
+<div class="modes" id="modes">
+<button class="opt" data-mode="1"><span class="ic">🎲</span><span><b>Я против 3 ботов</b><small>один человек, три бота</small></span></button>
+<button class="opt" data-mode="2"><span class="ic">👥</span><span><b>2 человека и 2 бота</b><small>вдвоём за одним телефоном</small></span></button>
+<button class="opt" data-mode="3"><span class="ic">👨‍👩‍👦</span><span><b>3 человека и 1 бот</b><small>втроём за одним телефоном</small></span></button>
+<button class="opt" data-mode="4"><span class="ic">🪵</span><span><b>4 человека</b><small>все за одним экраном</small></span></button>
+<button class="opt" data-mode="0"><span class="ic">👀</span><span><b>Только боты</b><small>посмотреть, как играют</small></span></button>
 </div>
-<details class="panel" open><summary>Правила</summary><ul>
-<li>Перед игрой каждый бросает один кубик: у кого больше, тот и начинает (при ничьей перебрасывают). Цвет своих фишек выбираешь в настройках.</li>
-<li>У каждого 5 фишек в своей мандале. Фишки идут против часовой стрелки, а бросают по очереди по часовой: ты внизу, после тебя бросает игрок слева, потом напротив, потом справа.</li>
-<li>Бросают 2 кубика прямо на доску (кнопкой, пробелом или встряхиванием телефона, если включено в настройках). Каждым кубиком можно ходить отдельно, а можно одной фишкой на сумму. Нажми на фишку, потом на клетку, куда её поставить. Можно сразу сделать два хода одной фишкой: например, нажать фишку в мандале и клетку на 4 впереди старта — она выйдет по 6 и пройдёт 4. Если на старте уже стоит твоя фишка, нажми новую фишку в мандале и клетку на 4 впереди: фишка со старта пройдёт 4, а новая встанет на старт. Подсказок нет: порядок кубиков и все решения — твои.</li>
-<li>Изредка кубик падает на фишку, которая в игре: его число не играет, ходишь только вторым.</li>
-<li>Фишка выходит только по шестёрке (именно по кубику 6, не по сумме) на свою клетку с шестью точками.</li>
-<li>Спирали — домики. Встал на клетку рядом с домиком — сам решаешь, спрятаться в домик или остаться на дорожке. В домике не рубят. Если перед домиком (на клетке рядом с ним) встала любая фишка, домик закрыт: спрятанной фишкой ходить нельзя, пока та не уйдёт. Но если у кого-то выпало 1-1 (и ни один кубик не упал на фишку), все фишки из домиков уходят обратно в мандалы.</li>
-<li>Полёты: четыре клетки вокруг центра (7-я клетка от края луча), нарисованы как домики. Стоишь на клетке полёта и выпала 1 — прыгаешь прямо на соседнюю клетку полёта (по стрелке, только вперёд). Выпала 3 — прыгаешь по диагонали через центр на противоположную, можно вперёд или назад. На клетках полёта рубят.</li>
-<li>Перекидка (бросаешь ещё раз после хода): куш — любой дубль 1-1, 2-2, … 6-6 (если ни один кубик не упал на фишку), прыжок по зеркалу, срубил чужую фишку.</li>
-<li>Перепрыгивать фишки нельзя (ни свои, ни чужие): если впереди стоит фишка, дальше неё этим числом не пойдёшь — можно только встать на неё и срубить. Фишки в домиках и на клетках-шестёрках не мешают.</li>
-<li>Встал на чужую фишку — срубил, она уходит в плен к тебе и лежит в самом углу у твоей мандалы: видно, у кого чья фишка и у кого её выкупать. Рубить обязательно, в том числе когда для рубки надо сначала выставить фишку по 6, а потом срубить вторым кубиком. Если мог срубить, а сходил иначе, фишка, которая могла рубить, уходит в болото (центр поля). Из болота выходят по шестёрке.</li>
-<li>Свою срубленную фишку можно выкупить шестёркой: шестёрка достаётся тому, кто срубил.</li>
-<li>Дом — пять клеток с точками в середине своего луча. Заходить нужно точно на свободную клетку, не перепрыгивая свои фишки. Зашедшую фишку можно потом двигать глубже, пока не упрётся до конца. Можно и не заходить, а пойти на второй круг: решаешь сам. Не подошло число — фишка идёт на второй круг.</li>
-<li>Побеждает тот, кто первым загнал домой все 5 фишек.</ul></details>
-<details class="panel"><summary>Ход игры</summary><ol id="log"></ol></details>
-</aside>
-</main>
+<h3>Твои фишки</h3>
+<div class="sw" id="swatches"></div>
+<button class="big" id="startb">Начать игру</button>
+<div id="menuToggles"></div>
+</div>
+</div>
+<div id="game" hidden>
+<div class="top"><button class="ib" id="homeb" aria-label="Главное меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5.5 9.5V20h13V9.5"/></svg></button><span class="ttl">Мандавошка</span><span class="turnchip" id="turnchip"></span><button class="ib info" id="rulesb" aria-label="Правила">i</button></div>
+<div id="board"></div>
+<div class="ctrl">
+<div class="dice"><button class="die" id="d0" aria-label="Кубик 1"></button><button class="die" id="d1" aria-label="Кубик 2"></button><span id="extra"></span></div>
+<div class="acts"><button id="rollb">Бросить кубики</button><button id="buyb" hidden>Выкупить за 6</button></div>
+<button class="ib" id="gearb" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+<div class="txt"><div id="status">…</div><div id="hint"></div></div>
+</div>
+</div>
+<select id="color" hidden><option value="2">Синие</option><option value="0">Махагон</option><option value="1">Вишнёвые</option><option value="3">Ореховые</option></select>
+<select id="mode" hidden><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option><option value="0"></option></select>
+<div class="sheet" id="settings"><div class="card" role="dialog" aria-label="Настройки">
+<div class="hd"><h2>Настройки</h2><button class="ib" data-close aria-label="Закрыть">✕</button></div>
+<div id="toggles" class="toggles">
+<label class="tg"><span>Звук</span><input type="checkbox" id="snd" checked></label>
+<label class="tg"><span>Бросать встряхиванием телефона</span><input type="checkbox" id="shake"></label>
+<div id="shakeNote" class="sub" style="margin:0;font-size:14px"></div>
+</div>
+<button class="big" id="new">Новая игра</button>
+<button class="big alt" id="menub">Главное меню</button>
+<details style="margin-top:14px;text-align:left"><summary>Ход игры</summary><ol id="log"></ol></details>
+</div></div>
+<div class="sheet" id="rules"><div class="card" role="dialog" aria-label="Правила">
+<div class="hd"><h2>Правила</h2><button class="ib" data-close aria-label="Закрыть">✕</button></div>
+<ul class="rl">
+<li><span class="e">🎯</span><span><b>Кто начинает.</b> Каждый бросает один кубик: у кого больше, тот и начинает. При ничьей перебрасывают.</span></li>
+<li><span class="e">🔄</span><span><b>Очередь и путь.</b> У каждого 5 фишек в своей мандале. Фишки идут <b>против часовой</b>, а бросают <b>по часовой</b>: ты внизу, после тебя бросает игрок слева.</span></li>
+<li><span class="e">🎲</span><span><b>Ход.</b> Бросают 2 кубика прямо на доску. Каждым кубиком можно ходить отдельно или одной фишкой на сумму. Нажми фишку, потом клетку. Можно сразу два хода одной фишкой: например, фишку из мандалы и клетку на 4 впереди старта. Если на старте уже стоит твоя фишка, нажми новую фишку и клетку, куда пойдёт стартовая (или саму клетку старта при 6-6). Подсказок нет, все решения твои.</span></li>
+<li><span class="e">🪨</span><span><b>Кубик на фишке.</b> Изредка кубик падает на фишку в игре: его число не играет, ходишь только вторым. Куш и 1-1 тогда не считаются.</span></li>
+<li><span class="e">6️⃣</span><span><b>Выход.</b> Фишка выходит только по шестёрке (по кубику 6, не по сумме) на свою клетку с шестью точками.</span></li>
+<li><span class="e">🌀</span><span><b>Домики.</b> Спирали — домики. Встал рядом с домиком — сам решаешь, прятаться или нет. В домике не рубят. Если перед домиком стоит любая фишка, домик закрыт. Если у кого-то выпало <b>1-1</b>, все фишки из домиков уходят обратно в мандалы.</span></li>
+<li><span class="e">🪽</span><span><b>Полёты.</b> Четыре клетки вокруг центра. Стоишь на клетке полёта: на <b>1</b> прыгаешь прямо на соседнюю (только вперёд), на <b>3</b> — по диагонали через центр на противоположную, вперёд или назад. На клетках полёта рубят.</span></li>
+<li><span class="e">🔁</span><span><b>Перекидка.</b> Бросаешь ещё раз после хода: за любой дубль (куш), за полёт, за срубленную фишку.</span></li>
+<li><span class="e">👑</span><span><b>Три куша подряд.</b> Выбросил дубль три раза подряд — можешь забрать себе <b>любую чужую фишку, которая уже дома</b>: нажми на неё. Она уходит к тебе в плен, хозяин выкупает её шестёркой. Право не сгорает, пока не используешь. Перекидка за третий куш остаётся.</span></li>
+<li><span class="e">🚫</span><span><b>Без перепрыгиваний.</b> Перепрыгивать фишки нельзя, ни свои, ни чужие: можно только встать на чужую и срубить. Фишки в домиках и на клетках-шестёрках не мешают.</span></li>
+<li><span class="e">🪓</span><span><b>Рубка.</b> Встал на чужую фишку — срубил, она в плену у тебя, в углу у твоей мандалы. Рубить обязательно, даже через выход по 6 и второй кубик. Мог срубить, но не срубил — фишка уходит в <b>болото</b> (центр). Из болота выходят по шестёрке.</span></li>
+<li><span class="e">💰</span><span><b>Выкуп.</b> Свою срубленную фишку выкупают шестёркой. Шестёрка достаётся тому, кто срубил.</span></li>
+<li><span class="e">🏠</span><span><b>Дом.</b> Пять клеток с точками в середине своего луча. Заходить точно на свободную клетку, не перепрыгивая свои фишки; потом можно двигать глубже. Можно не заходить и пойти на второй круг.</span></li>
+<li><span class="e">🏆</span><span><b>Победа.</b> Побеждает тот, кто первым загнал домой все 5 фишек.</span></li>
+</ul></div></div>
 <div id="win"><div><h2 id="wint"></h2><button id="again">Ещё раз</button></div></div>
 <script>
 {
@@ -148,7 +232,7 @@ let S,busy=false,timer=null,passT=null,anim=null,thrown=false,pick=null,DSTMAP={
 function fresh(mode){
   const seat=i=>ORDER.indexOf(i),mine=+$('color').value,rest=[0,1,2,3].filter(x=>x!=mine),colors=[rest[0],rest[1],mine,rest[2]];
   const human=[0,1,2,3].map(i=>mode==4?true:mode==3?seat(i)<3:mode==2?(i==2||i==0):mode==1?i==2:false);
-  return {v:7,mode,human,pcs:[0,1,2,3].map(()=>Array(NP).fill(YARD)),hid:[0,1,2,3].map(()=>Array(NP).fill(false)),cur:ORDER[0],dice:[],used:[],sel:0,again:false,bonus:[0,0,0,0],phase:'first',fcand:ORDER.slice(),fi:0,frolls:{},colors,winner:null,log:[]};
+  return {v:7,mode,human,pcs:[0,1,2,3].map(()=>Array(NP).fill(YARD)),hid:[0,1,2,3].map(()=>Array(NP).fill(false)),cur:ORDER[0],dice:[],used:[],sel:0,again:false,bonus:[0,0,0,0],kush:[0,0,0,0],steal:[false,false,false,false],phase:'first',fcand:ORDER.slice(),fi:0,frolls:{},colors,winner:null,log:[]};
 }
 const ri=(p,v)=>(14*p+v-1)%56;
 const isRing=v=>v>=1&&v<HOME;
@@ -242,7 +326,8 @@ function draw(){
   const acts=S.phase=='move'&&S.human[S.cur]&&S.winner==null&&!busy?actions().filter(a=>a.buy==null):[];
   const can=[...new Set(acts.map(a=>a.k))];
   if(acts.length){const P=S.pcs[S.cur],k0=P.indexOf(PAD),six=S.dice.some((d,i)=>d==6&&!S.used[i]);
-    if(k0>=0&&six&&acts.some(a=>a.k==k0&&a.di!='s'&&S.dice[a.di]!=6))P.forEach((v,k)=>{if((v==YARD||v==SWAMP)&&!can.includes(k))can.push(k)})}if(!can.includes(pick))pick=null;
+    const exitAfter=a=>{const u=applySim(a);const ok=actions().some(x=>S.pcs[S.cur][x.k]==YARD||S.pcs[S.cur][x.k]==SWAMP?x.to==PAD:false);u();return ok};
+    if(k0>=0&&six&&acts.some(a=>a.k==k0&&a.di!='s'&&!a.hide&&!a.jump&&exitAfter(a)))P.forEach((v,k)=>{if((v==YARD||v==SWAMP)&&!can.includes(k))can.push(k)})}if(!can.includes(pick))pick=null;
   let h='';
   const put=([r,c],inner,cls='',style='')=>h+=`<div class="c ${cls}" data-rc="${r},${c}" style="grid-area:${r+1}/${c+1};${style}">${inner}</div>`;
   RING.forEach(x=>put(x,FLYC.has(key(x))?svg(spiral):'',FLYC.has(key(x))?'flyc':''));
@@ -270,8 +355,12 @@ function draw(){
       actions().filter(a=>a.k==pick&&a.buy==null&&a.di!='s').forEach(a2=>{const c=key(dest(a2));if(!DSTMAP[c])DSTMAP[c]={combo:[a1,a2],k:pick}});undo()});
     // start square taken by your own piece: tap a piece in the mandala and the square N ahead — the piece on start goes N, the new one comes out on the 6
     const pv=S.pcs[S.cur][pick],k0=S.pcs[S.cur].indexOf(PAD);
-    if((pv==YARD||pv==SWAMP)&&k0>=0)acts.filter(a=>a.k==k0&&a.di!='s'&&!a.hide&&!a.jump&&S.dice[a.di]!=6).forEach(a1=>{const c=key(dest(a1));const undo=applySim(a1);
-      const a2=actions().find(x=>x.k==pick&&x.to==PAD);undo();if(a2&&!DSTMAP[c])DSTMAP[c]={combo:[a1,a2],k:pick}})}
+    if((pv==YARD||pv==SWAMP)&&k0>=0){const padC=key(rotK(START0,S.cur));
+      acts.filter(a=>a.k==k0&&a.di!='s'&&!a.hide&&!a.jump).sort((x,y)=>(S.dice[x.di]==6)-(S.dice[y.di]==6)).forEach(a1=>{const c=key(dest(a1));const undo=applySim(a1);
+        const a2=actions().find(x=>x.k==pick&&x.to==PAD);undo();
+        if(a2){if(!DSTMAP[c])DSTMAP[c]={combo:[a1,a2],k:pick};if(!DSTMAP[padC])DSTMAP[padC]={combo:[a1,a2],k:pick}}})}}
+  if(S.phase=='first'||S.phase=='firstwait'||S.showFirst)for(const q in (S.frolls||{})){const [r,c]=rotK([0,4],+q),v=S.frolls[q];
+    h+=`<div class="fdie" style="grid-area:${r+1}/${c+1};border-color:${COLORS[q]}" title="${NAMES[q]}: ${v}">${[0,1,2,3,4,5,6,7,8].map(j=>`<i style="visibility:${DP[v].includes(j)?'visible':'hidden'}"></i>`).join('')}</div>`}
   (S.dpos||[]).forEach(([x,y,r],i)=>{if(S.dice[i]==null)return;
     h+=`<div class="bdie${S.voids&&S.voids[i]?' void':''}" data-d="${i}" style="left:${x}%;top:${y}%"><div class="bshadow"></div><div class="cube" style="transform:${FACE_ROT[S.dice[i]]} ">${cubeFaces()}</div></div>`});
   board.innerHTML=h;
@@ -282,12 +371,13 @@ function draw(){
     d.classList.toggle('used',!!S.used[i]);d.classList.toggle('void',!!(S.voids&&S.voids[i]));d.style.borderColor=COLORS[S.cur]});
   $('extra').textContent=S.dice.length>2?`+ бонус: ${S.dice.slice(2).map((d,i)=>S.used[i+2]?'✓':d).join(', ')}`:'';
   const hum=S.human[S.cur]&&S.winner==null;
-  $('rollb').hidden=!(hum&&(S.phase=='roll'||S.phase=='first'));$('rollb').textContent=S.phase=='first'?'Бросить один кубик':'Бросить кубики';
+  $('rollb').hidden=!(hum&&(S.phase=='roll'||S.phase=='first'));$('rollb').textContent=S.phase=='first'?'Бросить один':'Бросить';
   $('buyb').hidden=!(hum&&S.phase=='move'&&actions().some(a=>a.buy!=null));
-  $('players').innerHTML=ORDER.map(p=>[NAMES[p],p]).map(([n,p])=>{const pr=[];for(let q=0;q<4;q++)S.pcs[q].forEach(v=>{if(v==PRIS+p)pr.push(q)});const sw=S.pcs[p].filter(v=>v==SWAMP).length;
-    return `<div class="pl${p==S.cur?' on':''}"><span class="dot" style="background:${COLORS[p]}"></span>${n} · ${S.human[p]?'человек':'бот'}${pr.length?' · пленные:'+pr.map(q=>`<span class="mini" style="background:${COLORS[q]}"></span>`).join(''):''}${sw?` · в болоте ${sw}`:''}<small>дома ${S.pcs[p].filter(v=>v>=HOME&&v<SWAMP).length}/5</small></div>`}).join('');
+  $('turnchip').innerHTML=S.winner!=null?'':`<span class="dot" style="background:${COLORS[S.cur]}"></span>${NAMES[S.cur]}${S.human[S.cur]?'':' · бот'}`;
   $('status').textContent=S.winner!=null?`Победили ${NAMES[S.winner]}!`:(S.phase=='first'||S.phase=='firstwait'?'Кто начнёт? Бросают ':'Ходят ')+`${NAMES[S.cur]}${S.human[S.cur]?'':' (бот)'}`;
-  $('hint').textContent=S.winner!=null?'':!S.human[S.cur]?'Бот думает…':S.phase=='first'?'Брось один кубик: у кого больше, тот начинает.':S.phase=='firstwait'?'':S.phase=='pass'?'Ход переходит дальше.':S.phase=='roll'?'Брось кубики (кнопка или пробел).':(S.voids&&S.voids.some(Boolean)?'Кубик упал на фишку и не играет. ':'')+(warn?warn+' ':'')+(pick==null?'Нажми на свою фишку, которой хочешь ходить.':'Теперь нажми на клетку, куда её поставить.');
+  $('hint').textContent=S.winner!=null?'':!S.human[S.cur]?'Бот думает…':S.phase=='first'?'Брось один кубик: у кого больше, тот начинает.':S.phase=='firstwait'?'':S.phase=='pass'?'Ход переходит дальше.':S.phase=='roll'?'Брось кубики.':(S.voids&&S.voids.some(Boolean)?'Кубик упал на фишку и не играет. ':'')+(warn?warn+' ':'')+(pick==null?'Нажми на свою фишку, которой хочешь ходить.':'Теперь нажми на клетку, куда её поставить.');
+  if(S.human[S.cur]&&canSteal())$('hint').textContent='Три куша подряд: можешь забрать любую чужую фишку из дома, нажми на неё. '+$('hint').textContent;
+  saveGame();
   $('log').innerHTML=S.log.map(t=>`<li>${t}</li>`).join('');
   $('win').style.display=S.winner!=null?'grid':'none';
   if(S.winner!=null)$('wint').textContent=`Победили ${NAMES[S.winner]}!`;
@@ -339,7 +429,7 @@ let NB=null;
 function click(t,g,hp){if(!NB){const len=Math.floor(AC.sampleRate*.012);NB=AC.createBuffer(1,len,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,6)}
   const s=AC.createBufferSource(),f=AC.createBiquadFilter(),e=AC.createGain();s.buffer=NB;f.type='highpass';f.frequency.value=hp;e.gain.value=g;s.connect(f).connect(e).connect(AC.destination);s.start(t)}
 function knock(gain,delay=0,dice=false){ // dice: a hard plastic cube hitting wood; otherwise a wooden piece set down
-  if(!AC||!soundOn)return;if(!dice&&playRec(['k1','k2','k3'],delay,Math.min(1,gain*1.5),.68+Math.random()*.06,1800))return;try{
+  if(!AC||!soundOn)return;if(!dice&&playRec(['k1','k2','k3'],delay,gain*.75,.68+Math.random()*.06,1100))return;try{
   const t=AC.currentTime+delay;
   if(dice){const f=1700+Math.random()*500;
     click(t,gain*.9,2500);[1,1.59,2.31,3.1].forEach((m,i)=>ping(t,f*m,gain*[.18,.11,.07,.04][i],.035+.02*Math.random()));
@@ -347,6 +437,12 @@ function knock(gain,delay=0,dice=false){ // dice: a hard plastic cube hitting wo
   }else{const f=520+Math.random()*80;
     click(t,gain*.5,900);[1,2.03,3.2].forEach((m,i)=>ping(t,f*m,gain*[.22,.1,.05][i],.05));ping(t,85,gain*.4,.07);}
   }catch(e){}
+}
+function chop(){ // capture: a hard double knock with a low thud
+  if(!AC||!soundOn)return;
+  if(!playRec(['k1','k2','k3'],0,1,1.0))knock(1,0,true);
+  playRec(['k1','k2','k3'],.07,.8,.85);
+  try{ping(AC.currentTime,70,.6,.18);ping(AC.currentTime+.07,60,.4,.15)}catch(e){}
 }
 function rattle(delay,gain){ // the die settles: a few tiny quick clicks
   if(!AC||!soundOn)return;for(let i=0;i<4;i++)knock(gain*(.5-i*.1),delay+.03+i*(.025+Math.random()*.02),true)}
@@ -388,7 +484,9 @@ function roll(){
   log(`${NAMES[p]}: выпало ${a} и ${b}${S.dice.length>2?' + бонусная 6':''}`);
   S.voids.forEach((v,i)=>{if(v)log(`Кубик ${S.dice[i]} упал на фишку и не играет`)});
   const clean=!S.voids[0]&&!S.voids[1]; // a die on a piece cancels kush and 1-1
-  if(clean&&a==b){S.again=true;log(`Куш ${a}-${b}! После хода перекидка`)}
+  if(clean&&a==b){S.again=true;S.kush[p]++;log(`Куш ${a}-${b}! После хода перекидка`);
+    if(S.kush[p]>=3){S.kush[p]=0;S.steal[p]=true;log(`${NAMES[p]}: три куша подряд! Можно забрать себе любую чужую фишку из дома`)}}
+  else S.kush[p]=0;
   if(clean&&a==1&&b==1){let n=0;for(let q=0;q<4;q++)S.pcs[q].forEach((v,k)=>{if(isRing(v)&&S.hid[q][k]){S.pcs[q][k]=YARD;S.hid[q][k]=false;n++}});
     log(n?`1-1: все фишки из домиков (${n}) уходят обратно в мандалы`:'1-1: в домиках никого нет')}
   S.phase='move';afterAction();
@@ -403,10 +501,10 @@ function afterAction(){
   }
   draw();schedule();
 }
-function endTurn(){warn='';
+function endTurn(){warn='';S.showFirst=false;
   if(S.phase!='pass')return;
   if(S.again){S.again=false;log(`${NAMES[S.cur]}: перекидка`)}
-  else S.cur=NEXT(S.cur);
+  else{S.kush[S.cur]=0;S.cur=NEXT(S.cur)}
   S.phase='roll';S.dice=[];S.used=[];S.voids=[];S.dpos=[];pick=null;
   draw();schedule();
 }
@@ -430,6 +528,7 @@ async function act(a,hold){
     else for(const c of pathCells(p,v,d,a.to)){anim={p,k:a.k,c};draw();knock(.45);await wait(150)}
     anim=null;if(v==YARD||v==SWAMP)knock(.6);S.pcs[p][a.k]=a.to;S.hid[p][a.k]=!!a.hide;if(a.hide)log(`${NAMES[p]}: фишка ${a.k+1} спряталась в домик`);
     if(v==SWAMP)log(`${NAMES[p]}: фишка ${a.k+1} выбралась из болота`);
+    if(a.cap.length)chop();
     a.cap.forEach(([q,j])=>{S.pcs[q][j]=PRIS+p;S.hid[q][j]=false;log(`${NAMES[p]} срубили фишку ${GEN[q]} ${j+1}: перекидка`);S.again=true});
     if(a.to>=HOME&&a.to<SWAMP)log(`${NAMES[p]}: фишка ${a.k+1} дома`);
   }
@@ -506,7 +605,15 @@ function botPick(){
   const left=S.used.filter(u=>!u).length;
   return search(Math.min(3,left+1),true).a;
 }
-function schedule(){clearTimeout(timer);if(S.winner!=null||busy||S.human[S.cur])return;if(S.phase=='firstwait')return;timer=setTimeout(()=>{if(S.phase=='first')firstRoll();else if(S.phase=='roll')roll();else act(botPick())},S.phase=='roll'||S.phase=='first'?650:1100)}
+// three kushes in a row: take any opponent piece that is already home (it goes to your prison)
+const stealable=p=>{const o=[];for(let q=0;q<4;q++)if(q!=p)S.pcs[q].forEach((v,j)=>{if(v>=HOME&&v<SWAMP)o.push([q,j])});return o};
+const canSteal=()=>S.steal&&S.steal[S.cur]&&(S.phase=='roll'||S.phase=='move')&&stealable(S.cur).length>0;
+function doSteal(q,j){const p=S.cur;S.pcs[q][j]=PRIS+p;S.hid[q][j]=false;S.steal[p]=false;pick=null;chop();
+  log(`${NAMES[p]} забрали из дома фишку ${GEN[q]} ${j+1}: она в плену, выкуп шестёркой`);
+  if(S.phase=='move')afterAction();else{draw();schedule()}}
+function botSteal(){const p=S.cur,L=stealable(p);let best=null,bs=-1;
+  L.forEach(([q,j])=>{const n=S.pcs[q].filter(v=>v>=HOME&&v<SWAMP).length*10+(S.pcs[q][j]-HOME);if(n>bs){bs=n;best=[q,j]}});doSteal(...best)}
+function schedule(){clearTimeout(timer);if(S.winner!=null||busy||S.human[S.cur]||!inGame)return;if(S.phase=='firstwait')return;timer=setTimeout(()=>{if(canSteal())botSteal();else if(S.phase=='first')firstRoll();else if(S.phase=='roll')roll();else act(botPick())},S.phase=='roll'||S.phase=='first'?650:1100)}
 function userRoll(){if(busy||S.winner!=null||!S.human[S.cur])return;if(S.phase=='first')return firstRoll();if(S.phase!='roll')return;roll()}
 // who starts: everyone throws one die, highest starts; a tie is thrown again by the tied players
 function firstRoll(){
@@ -517,8 +624,8 @@ function firstRoll(){
     S.fi++;
     if(S.fi<S.fcand.length){S.cur=S.fcand[S.fi];S.phase='first'}
     else{const mx=Math.max(...S.fcand.map(q=>S.frolls[q])),w=S.fcand.filter(q=>S.frolls[q]==mx);
-      if(w.length==1){S.cur=w[0];S.phase='roll';log(`Начинают ${NAMES[w[0]]} (выбросили ${mx})`)}
-      else{S.fcand=w;S.fi=0;S.frolls={};S.cur=w[0];S.phase='first';log(`Ничья у ${w.map(q=>GEN[q]).join(', ')} — перебрасывают`)}}
+      if(w.length==1){S.cur=w[0];S.phase='roll';S.showFirst=true;log(`Начинают ${NAMES[w[0]]} (выбросили ${mx})`)}
+      else{S.fcand=w;S.fi=0;w.forEach(q=>delete S.frolls[q]);S.cur=w[0];S.phase='first';log(`Ничья у ${w.map(q=>GEN[q]).join(', ')} — перебрасывают`)}}
     S.dice=[];S.dpos=[];draw();schedule()},1500);
 }
 function userMove(k){if(busy||!S.human[S.cur]||S.phase!='move')return;pick=pick===k?null:k;draw()}
@@ -526,20 +633,41 @@ function dest(a){const p=S.cur;if(a.to==PAD)return rotK(START0,p);if(a.to>=HOME)
 function best1(L){ // same target cell reachable several ways: prefer a single die, and a flight that doesn't skip your home
   return L.slice().sort((x,y)=>((x.di=='s')-(y.di=='s'))||((y.back?1:0)-(x.back?1:0))*(S.pcs[S.cur][x.k]>28?1:-1))[0]}
 [0,1].forEach(i=>$('d'+i).onclick=()=>{if(S.phase=='roll'||S.phase=='first')userRoll()});
-$('color').onchange=()=>newGame();
 $('rollb').onclick=userRoll;
 board.addEventListener('click',e=>{
-  if(busy||!S.human[S.cur]||S.phase!='move'||S.winner!=null)return;
+  if(busy||!S.human[S.cur]||S.winner!=null)return;
   const el=e.target.closest('[data-rc]');if(!el)return;const rc=el.dataset.rc;
+  if(el.dataset.p!=null&&+el.dataset.p!=S.cur&&canSteal()){const q=+el.dataset.p,j=+el.dataset.k,v=S.pcs[q][j];if(v>=HOME&&v<SWAMP){doSteal(q,j);return}}
+  if(S.phase!='move')return;
   if(pick!=null&&DSTMAP[rc]){const a=DSTMAP[rc];pick=null;warn='';a.combo?actCombo(a.combo):act(a);return}
   if(el.classList.contains('can')){pick=+el.dataset.k===pick?null:+el.dataset.k;warn='';draw();return}
   if(pick!=null){warn='Туда этой фишкой пойти нельзя.';draw()}
 });
 $('buyb').onclick=()=>{if(busy||!S.human[S.cur])return;const a=actions().find(x=>x.buy!=null);if(a)act(a)};
-document.addEventListener('keydown',e=>{if(e.code=='Space'&&!/SELECT|BUTTON/.test(e.target.tagName)&&!e.target.classList.contains('pc')){e.preventDefault();userRoll()}});
-function newGame(){clearTimeout(timer);clearTimeout(passT);pick=null;busy=false;anim=null;S=fresh(+$('mode').value);applyColors();log('Новая игра. Кто начнёт: каждый бросает один кубик');draw();schedule()}
-$('new').onclick=newGame;$('again').onclick=newGame;
-function start(d){if(d&&d.v==7&&d.pcs){S=d;applyColors();$('color').value=String(S.colors[2]);if(S.phase=='first'){S.phase='first';S.dice=[];S.dpos=[]}busy=false;$('mode').value=String(S.mode);if(S.phase=='pass'){S.phase='move';afterAction()}else if(S.phase=='move')afterAction();else{draw();schedule()}}else newGame()}
+document.addEventListener('keydown',e=>{if(e.key=='Escape')closeSheets();if(e.code=='Space'&&inGame&&!document.querySelector('.sheet.open')&&!/SELECT|BUTTON/.test(e.target.tagName)&&!e.target.classList.contains('pc')){e.preventDefault();userRoll()}});
+function newGame(){inGame=true;showGame();clearTimeout(timer);clearTimeout(passT);pick=null;busy=false;anim=null;S=fresh(+$('mode').value);applyColors();log('Новая игра. Кто начнёт: каждый бросает один кубик');draw();schedule()}
+$('new').onclick=()=>{closeSheets();newGame()};$('again').onclick=newGame;
+// ----- screens: main menu, game, settings and rules sheets -----
+let inGame=false;
+function saveGame(){try{if(S&&inGame)localStorage.setItem('manda-game',JSON.stringify(S))}catch(_){}}
+function savedGame(){try{const d=JSON.parse(localStorage.getItem('manda-game')||'null');return d&&d.v==7&&d.pcs&&d.winner==null?d:null}catch(_){return null}}
+function showMenu(){clearTimeout(timer);clearTimeout(passT);saveGame();inGame=false;closeSheets();$('game').hidden=true;$('menu').hidden=false;$('menuToggles').append($('toggles'));
+  const sv=savedGame();$('contb').hidden=!sv;$('startb').textContent=sv?'Новая игра':'Начать игру';$('startb').classList.toggle('alt',!!sv);
+  try{const m=localStorage.getItem('manda-mode'),c=localStorage.getItem('manda-color');if(m!=null)$('mode').value=m;if(c!=null)$('color').value=c}catch(_){}
+  menuSel()}
+function showGame(){$('menu').hidden=true;$('game').hidden=false}
+function menuSel(){document.querySelectorAll('#modes .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode==$('mode').value));
+  $('swatches').innerHTML=[2,0,1,3].map(c=>`<button class="swb" data-color="${c}" aria-pressed="${$('color').value==c}"><span class="pc" style="background:${PAL[c].c};--sw:${PAL[c].d?'#f6e3c2':'#2a140a'}">${SWIRL}</span>${PAL[c].n}</button>`).join('')}
+$('modes').onclick=e=>{const b=e.target.closest('[data-mode]');if(b){$('mode').value=b.dataset.mode;menuSel()}};
+$('swatches').onclick=e=>{const b=e.target.closest('[data-color]');if(b){$('color').value=b.dataset.color;menuSel()}};
+$('startb').onclick=()=>{try{localStorage.setItem('manda-mode',$('mode').value);localStorage.setItem('manda-color',$('color').value)}catch(_){}newGame()};
+$('contb').onclick=()=>{const d=savedGame();if(d)start(d)};
+$('homeb').onclick=$('menub').onclick=showMenu;
+function openSheet(id){closeSheets();if(id=='settings')$('settings').querySelector('.card').insertBefore($('toggles'),$('new'));$(id).classList.add('open')}
+function closeSheets(){document.querySelectorAll('.sheet.open').forEach(x=>x.classList.remove('open'))}
+$('gearb').onclick=()=>openSheet('settings');$('rulesb').onclick=()=>openSheet('rules');
+document.querySelectorAll('.sheet').forEach(sh=>sh.addEventListener('click',e=>{if(e.target==sh||e.target.closest('[data-close]'))closeSheets()}));
+function start(d){if(d&&d.v==7&&d.pcs){S=d;S.kush=S.kush||[0,0,0,0];S.steal=S.steal||[false,false,false,false];inGame=true;showGame();applyColors();$('color').value=String(S.colors[2]);if(S.phase=='firstwait'){S.phase='first';delete S.frolls[S.cur]}if(S.phase=='first'){S.dice=[];S.dpos=[]}busy=false;$('mode').value=String(S.mode);if(S.phase=='pass'){S.phase='move';afterAction()}else if(S.phase=='move')afterAction();else{draw();schedule()}}else{S=null;showMenu()}}
 window.claude?.hot?.snapshot?.(()=>S);window.__mdbg=()=>S;window.__dst=()=>Object.keys(DSTMAP);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

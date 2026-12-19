@@ -25,7 +25,7 @@ jobs:
         run: |
           xcodebuild -project Mandavoshka.xcodeproj -scheme Mandavoshka -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             SYMROOT=$PWD/build build
       - name: Package IPA
         working-directory: ios
