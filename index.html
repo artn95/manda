@@ -201,7 +201,7 @@ details li{margin:4px 0}
 <li><span class="e">👑</span><span><b>Три куша подряд.</b> Выбросил дубль три раза подряд — можешь забрать себе <b>любую чужую фишку, которая уже дома</b>: нажми на неё. Она уходит к тебе в плен, хозяин выкупает её шестёркой. Право не сгорает, пока не используешь. Перекидка за третий куш остаётся.</span></li>
 <li><span class="e">🚫</span><span><b>Без перепрыгиваний.</b> Перепрыгивать фишки нельзя, ни свои, ни чужие: можно только встать на чужую и срубить. Фишки в домиках и на клетках-шестёрках не мешают.</span></li>
 <li><span class="e">🪓</span><span><b>Рубка.</b> Встал на чужую фишку — срубил, она в плену у тебя, в углу у твоей мандалы. Рубить обязательно, даже через выход по 6 и второй кубик. Мог срубить, но не срубил — фишка, которая могла рубить, уходит в <b>болото</b> (центр), даже если зашла домой. Если она ещё была в мандале — в болото уходит фишка, которой сходил. Из болота выходят в два шага: первой шестёркой фишку подтягивают на свою клетку рядом с болотом, второй шестёркой — забирают обратно в свою мандалу, как будто с нуля.</span></li>
-<li><span class="e">💰</span><span><b>Выкуп.</b> Свою срубленную фишку выкупают шестёркой. Тот, у кого выкупили, <b>сразу ходит эту шестёрку</b>, а потом ты ходишь вторым кубиком. С 6-6 можно выкупить две фишки.</span></li>
+<li><span class="e">💰</span><span><b>Выкуп.</b> Свою срубленную фишку выкупают шестёркой. Сначала ты доигрываешь свой ход, а сразу после него тот, у кого выкупили, <b>ходит эту шестёрку</b>. Шестёрка не копится на потом. С 6-6 можно выкупить две фишки.</span></li>
 <li><span class="e">🏠</span><span><b>Дом.</b> Пять клеток с точками в середине своего луча. Заходить точно на свободную клетку, не перепрыгивая свои фишки; потом можно двигать глубже. Можно не заходить и пойти на второй круг.</span></li>
 <li><span class="e">🏆</span><span><b>Победа.</b> Побеждает тот, кто первым загнал домой все 5 фишек.</span></li>
 </ul></div></div>
@@ -505,7 +505,7 @@ function afterAction(){
   const a=actions();
   if(!a.length&&S.ret){ // the gift 6 is done (or can't be played): back to the buyer's turn
     if(S.dice.length==1&&!S.used[0])log(`${NAMES[S.cur]}: выкупной шестёркой ходить некуда`);
-    const r=S.ret;S.ret=null;Object.assign(S,{cur:r.cur,dice:r.dice,used:r.used,voids:r.voids,dpos:r.dpos,again:r.again});pick=null;return afterAction()}
+    const r=S.ret;S.ret=null;S.cur=r.cur;S.again=false;S.dice=[];S.used=[];S.voids=[];S.dpos=[];pick=null;S.phase='pass';return endTurn()}
   if(!a.length){
     const left=S.dice.some((d,i)=>!S.used[i]);
     if(left)log(`${NAMES[S.cur]}: хода нет`);
@@ -516,7 +516,11 @@ function afterAction(){
 function endTurn(){warn='';S.showFirst=false;
   if(S.phase!='pass')return;
   if(S.again){S.again=false;log(`${NAMES[S.cur]}: перекидка`)}
-  else{S.kush[S.cur]=0;S.cur=NEXT(S.cur)}
+  else{
+    if(S.gifts&&S.gifts.length){ // the buyer's turn is over: whoever was paid a 6 moves it now
+      const q=S.gifts.shift();S.ret={cur:S.cur};S.cur=q;S.dice=[6];S.used=[false];S.voids=[false];S.dpos=[];S.again=false;S.phase='move';pick=null;
+      log(`${NAMES[q]} ходят выкупную шестёрку`);afterAction();return}
+    S.kush[S.cur]=0;S.cur=NEXT(S.cur)}
   S.phase='roll';S.dice=[];S.used=[];S.voids=[];S.dpos=[];pick=null;
   draw();schedule();
 }
@@ -533,8 +537,8 @@ async function act(a,hold){
   const G=S;busy=true;const p=S.cur,d=dval(a.di);
   const capK=findCap();
   if(a.di=='s'){S.used[0]=S.used[1]=true}else S.used[a.di]=true;
-  if(a.buy!=null){S.pcs[p][a.k]=YARD;log(`${NAMES[p]} выкупили фишку ${a.k+1} у ${GEN[a.buy]}: те сразу ходят эту шестёрку`);
-    S.ret={cur:p,dice:S.dice,used:S.used,voids:S.voids,dpos:S.dpos,again:S.again};S.cur=a.buy;S.dice=[6];S.used=[false];S.voids=[false];S.dpos=[];S.again=false;pick=null}
+  if(a.buy!=null){S.pcs[p][a.k]=YARD;log(`${NAMES[p]} выкупили фишку ${a.k+1} у ${GEN[a.buy]}: те сходят эту шестёрку, когда ${NAMES[p].toLowerCase()} закончат ход`);
+    (S.gifts=S.gifts||[]).push(a.buy)}
   else{
     const v=S.pcs[p][a.k];
     if(a.jump){anim={p,k:a.k,c:RING[ri(p,a.to)]};draw();knock(.7);await wait(350);if(S!==G)return;log(`${NAMES[p]}: фишка ${a.k+1} полетела${a.back?' назад':''}`);S.again=true}
