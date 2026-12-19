@@ -97,6 +97,7 @@ box-shadow:0 0 0 10px #5a3518,0 0 0 13px #3a210e,0 20px 50px #000a;display:grid;
 .fdie{z-index:4;align-self:center;justify-self:center;width:84%;aspect-ratio:1;border-radius:16%;background:#fffaf0;border:3px solid;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9%;box-shadow:0 2px 4px #0006}
 .fdie i{border-radius:50%;background:#2a1a0e;margin:10%;visibility:hidden}
 .jail{z-index:4;display:grid;gap:2px;align-content:start;padding:3px;background:#5a35184d;border:1.5px dashed var(--line);border-radius:10px}
+.jailpc{pointer-events:none;box-shadow:0 2px 3px #0009}
 .jail .mini2{width:100%;border-width:1px;box-shadow:0 1px 2px #0008;cursor:default}
 
 .mand svg *{stroke-width:1.1;opacity:.6}
@@ -369,9 +370,11 @@ function draw(){
   for(const c in at){const [r,cc]=c.split(',').map(Number),g=at[c];
     g.forEach(([p,k],i)=>{const m=g.length>1,o=OFF[i%5],ok=p==S.cur&&can.includes(k),pk=ok&&pick===k;
       h+=`<div class="pc${ok?' can':''}${pk?' picked':''}" data-rc="${r},${cc}" data-p="${p}" data-k="${k}" style="grid-area:${r+1}/${cc+1};background:${COLORS[p]};--sw:${DARK[p]?'#f6e3c2':'#2a140a'};${m?`transform:translate(${o[0]}%,${o[1]}%) scale(.6)`:''}" ${ok?`tabindex="0" role="button"`:''} aria-label="${NAMES[p]}, фишка ${k+1}">${SWIRL}</div>`})}
-  for(let c=0;c<4;c++){const pr=[];for(let q=0;q<4;q++)S.pcs[q].forEach((v,j)=>{if(v==PRIS+c)pr.push([q,j])});
-    if(!pr.length)continue;const cells=[[0,0],[0,1],[0,2]].map(x=>rotK(x,c)),rs=cells.map(x=>x[0]),cs=cells.map(x=>x[1]),hor=new Set(rs).size==1;
-    h+=`<div class="jail" style="grid-area:${Math.min(...rs)+1}/${Math.min(...cs)+1}/span ${hor?1:3}/span ${hor?3:1};grid-template-columns:repeat(${(hor?3:1)*(pr.length>3?2:1)},1fr)" title="Пленные у ${GEN[c]}">${pr.map(([q,j])=>`<span class="pc mini2" style="background:${COLORS[q]};--sw:${DARK[q]?'#f6e3c2':'#2a140a'}" aria-label="${NAMES[q]}, фишка ${j+1}, в плену у ${GEN[c]}">${SWIRL}</span>`).join('')}</div>`}
+  // prisoners lie in the capturer's corner strip: one stack per colour, full size, each piece shifted a little so they can be counted
+  for(let c=0;c<4;c++){const by={};for(let q=0;q<4;q++)S.pcs[q].forEach((v,j)=>{if(v==PRIS+c)(by[q]=by[q]||[]).push(j)});
+    Object.keys(by).map(Number).sort().forEach((q,gi)=>{const [r,cc]=rotK([0,gi],c),n=by[q].length;
+      by[q].forEach((j,i)=>{const o=(i-(n-1)/2)*17;
+        h+=`<span class="pc jailpc" style="grid-area:${r+1}/${cc+1};background:${COLORS[q]};--sw:${DARK[q]?'#f6e3c2':'#2a140a'};transform:translate(${o}%,${-o}%);z-index:${4+i}" title="В плену у ${GEN[c]}" aria-label="${NAMES[q]}, фишка ${j+1}, в плену у ${GEN[c]}">${SWIRL}</span>`})})}
   DSTMAP={};if(pick!=null){const g={};acts.filter(a=>a.k==pick).forEach(a=>{const c=key(dest(a));(g[c]=g[c]||[]).push(a)});for(const c in g)DSTMAP[c]=best1(g[c]);
     // two moves of the same piece in a row (e.g. out on a 6, then on with the other die; or step onto a flight cell, then fly)
     acts.filter(a=>a.k==pick&&a.di!='s').forEach(a1=>{const undo=applySim(a1);
