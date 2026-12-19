@@ -200,7 +200,7 @@ details li{margin:4px 0}
 <li><span class="e">🔁</span><span><b>Перекидка.</b> Бросаешь ещё раз после хода: за любой дубль (куш), за полёт, за срубленную фишку.</span></li>
 <li><span class="e">👑</span><span><b>Три куша подряд.</b> Выбросил дубль три раза подряд — можешь забрать себе <b>любую чужую фишку, которая уже дома</b>: нажми на неё. Она уходит к тебе в плен, хозяин выкупает её шестёркой. Право не сгорает, пока не используешь. Перекидка за третий куш остаётся.</span></li>
 <li><span class="e">🚫</span><span><b>Без перепрыгиваний.</b> Перепрыгивать фишки нельзя, ни свои, ни чужие: можно только встать на чужую и срубить. Фишки в домиках и на клетках-шестёрках не мешают.</span></li>
-<li><span class="e">🪓</span><span><b>Рубка.</b> Встал на чужую фишку — срубил, она в плену у тебя, в углу у твоей мандалы. Рубить обязательно, даже через выход по 6 и второй кубик. Мог срубить, но не срубил — фишка, которая могла рубить, уходит в <b>болото</b> (центр), даже если зашла домой. Если она ещё была в мандале — в болото уходит фишка, которой сходил. Из болота выходят в два шага: первой шестёркой фишку подтягивают на свою клетку рядом с болотом, второй шестёркой — выводят на старт.</span></li>
+<li><span class="e">🪓</span><span><b>Рубка.</b> Встал на чужую фишку — срубил, она в плену у тебя, в углу у твоей мандалы. Рубить обязательно, даже через выход по 6 и второй кубик. Мог срубить, но не срубил — фишка, которая могла рубить, уходит в <b>болото</b> (центр), даже если зашла домой. Если она ещё была в мандале — в болото уходит фишка, которой сходил. Из болота выходят в два шага: первой шестёркой фишку подтягивают на свою клетку рядом с болотом, второй шестёркой — забирают обратно в свою мандалу, как будто с нуля.</span></li>
 <li><span class="e">💰</span><span><b>Выкуп.</b> Свою срубленную фишку выкупают шестёркой. Тот, у кого выкупили, <b>сразу ходит эту шестёрку</b>, а потом ты ходишь вторым кубиком. С 6-6 можно выкупить две фишки.</span></li>
 <li><span class="e">🏠</span><span><b>Дом.</b> Пять клеток с точками в середине своего луча. Заходить точно на свободную клетку, не перепрыгивая свои фишки; потом можно двигать глубже. Можно не заходить и пойти на второй круг.</span></li>
 <li><span class="e">🏆</span><span><b>Победа.</b> Побеждает тот, кто первым загнал домой все 5 фишек.</span></li>
@@ -261,7 +261,8 @@ const JFROM=new Set(JUMPS.map(j=>j.from));
 function plan(p,k,d,sum){
   const v=S.pcs[p][k];
   if(v==SWAMP)return !sum&&d==6&&!S.pcs[p].includes(SW1)?{to:SW1,cap:[]}:null; // first 6: onto your cell next to the swamp
-  if(v==YARD||v==SW1)return !sum&&d==6&&padFree(p)?{to:PAD,cap:[]}:null; // second 6: out onto your start square
+  if(v==SW1)return !sum&&d==6?{to:YARD,cap:[]}:null; // second 6: back into your mandala, as if from scratch
+  if(v==YARD)return !sum&&d==6&&padFree(p)?{to:PAD,cap:[]}:null;
   if(v>=HOME&&v<HOME+5){ // push deeper inside home, without jumping over own pieces
     const j=v-HOME,t=j+d;if(t>4)return null;
     for(let x=j+1;x<=t;x++)if(S.pcs[p].includes(HOME+x))return null;
@@ -346,6 +347,7 @@ function draw(){
     h+=`<div class="mand" style="grid-area:${r0+1}/${c0+1}/span 5/span 5">${MAND}</div>`;
   }
   put(CENTER,svg(cross),'swamp');
+  YARD0.forEach((x,k)=>{if(S.pcs[S.cur]&&S.pcs[S.cur][k]!=YARD){const [r,c]=rotK(x,S.cur);h+=`<div data-rc="${r},${c}" style="grid-area:${r+1}/${c+1};z-index:2"></div>`}});
   const at={};
   for(let p=0;p<4;p++)S.pcs[p].forEach((v,k)=>{const c=cellOf(p,k,v);if(c)(at[key(c)]=at[key(c)]||[]).push([p,k])});
   const OFF=[[-24,-24],[24,-24],[-24,24],[24,24],[0,0]];
@@ -539,7 +541,7 @@ async function act(a,hold){
     else for(const c of pathCells(p,v,d,a.to)){anim={p,k:a.k,c};draw();knock(.45);await wait(150);if(S!==G)return}
     anim=null;if(v==YARD||v==SWAMP||v==SW1)knock(.6);S.pcs[p][a.k]=a.to;S.hid[p][a.k]=!!a.hide;if(a.hide)log(`${NAMES[p]}: фишка ${a.k+1} спряталась в домик`);
     if(v==SWAMP)log(`${NAMES[p]}: фишка ${a.k+1} подтянута из болота на клетку рядом`);
-    if(v==SW1)log(`${NAMES[p]}: фишка ${a.k+1} выбралась из болота на старт`);
+    if(v==SW1)log(`${NAMES[p]}: фишка ${a.k+1} выбралась из болота и вернулась в мандалу`);
     if(a.cap.length)chop();
     a.cap.forEach(([q,j])=>{S.pcs[q][j]=PRIS+p;S.hid[q][j]=false;log(`${NAMES[p]} срубили фишку ${GEN[q]} ${j+1}: перекидка`);S.again=true});
     if(a.to>=HOME&&a.to<SWAMP)log(`${NAMES[p]}: фишка ${a.k+1} дома`);
@@ -562,7 +564,7 @@ function value(p){
   let s=0;
   S.pcs[p].forEach((v,k)=>{
     if(v==YARD)s-=10;else if(v==PAD)s+=25; // start square is safe: worth keeping a piece there
-    else if(v>=PRIS)s-=12;else if(v==SWAMP)s-=6;else if(v==SW1)s-=2;
+    else if(v>=PRIS)s-=12;else if(v==SWAMP)s-=6;else if(v==SW1)s-=14;
     else if(v>=HOME)s+=110+(v-HOME)*3;
     else{const i=ri(p,v),hid=S.hid[p][k],risk=hid?.11:threat(p,i);s+=14+v*1.2-risk*(18+v*1.3)}});
   return s;
@@ -617,7 +619,7 @@ function search(depth,root){
 }
 function botPick(){
   const left=S.used.filter(u=>!u).length;
-  if(Math.random()<.1){const A=actions();if(A.some(a=>a.cap.length)||findCap()!=null){ // now and then a bot doesn't notice a capture
+  if(Math.random()<.08){const A=actions();if(A.some(a=>a.cap.length)||findCap()!=null){ // now and then a bot doesn't notice a capture
     const B=A.filter(a=>!leadsToCap(a));if(B.length)return B.map(a=>[evalAfter(a),a]).sort((x,y)=>y[0]-x[0])[0][1]}}
   return search(Math.min(3,left+1),true).a;
 }
@@ -645,7 +647,7 @@ function firstRoll(){
     S.dice=[];S.dpos=[];draw();schedule()},1500);
 }
 function userMove(k){if(busy||!S.human[S.cur]||S.phase!='move')return;pick=pick===k?null:k;draw()}
-function dest(a){const p=S.cur;if(a.to==PAD)return rotK(START0,p);if(a.to==SW1)return rotK(ARROW0,p);if(a.to>=HOME)return rotK(HOME0[a.to-HOME],p);const i=ri(p,a.to);return a.hide?SAFE.get(i):RING[i]}
+function dest(a){const p=S.cur;if(a.to==PAD)return rotK(START0,p);if(a.to==SW1)return rotK(ARROW0,p);if(a.to==YARD)return rotK(YARD0[a.k],p);if(a.to>=HOME)return rotK(HOME0[a.to-HOME],p);const i=ri(p,a.to);return a.hide?SAFE.get(i):RING[i]}
 function best1(L){ // same target cell reachable several ways: prefer a single die, and a flight that doesn't skip your home
   return L.slice().sort((x,y)=>((x.di=='s')-(y.di=='s'))||((y.back?1:0)-(x.back?1:0))*(S.pcs[S.cur][x.k]>28?1:-1))[0]}
 [0,1].forEach(i=>$('d'+i).onclick=()=>{if(S.phase=='roll'||S.phase=='first')userRoll()});
