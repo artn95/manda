@@ -352,6 +352,12 @@ function knock(gain,delay=0,dice=false){ // dice: a hard plastic cube hitting wo
     click(t,gain*.5,900);[1,2.03,3.2].forEach((m,i)=>ping(t,f*m,gain*[.22,.1,.05][i],.05));ping(t,85,gain*.4,.07);}
   }catch(e){}
 }
+function chop(){ // capture: a hard double knock with a low thud
+  if(!AC||!soundOn)return;
+  if(!playRec(['k1','k2','k3'],0,1,1.0))knock(1,0,true);
+  playRec(['k1','k2','k3'],.07,.8,.85);
+  try{ping(AC.currentTime,70,.6,.18);ping(AC.currentTime+.07,60,.4,.15)}catch(e){}
+}
 function rattle(delay,gain){ // the die settles: a few tiny quick clicks
   if(!AC||!soundOn)return;for(let i=0;i<4;i++)knock(gain*(.5-i*.1),delay+.03+i*(.025+Math.random()*.02),true)}
 let soundOn=true;
@@ -434,6 +440,7 @@ async function act(a,hold){
     else for(const c of pathCells(p,v,d,a.to)){anim={p,k:a.k,c};draw();knock(.45);await wait(150)}
     anim=null;if(v==YARD||v==SWAMP)knock(.6);S.pcs[p][a.k]=a.to;S.hid[p][a.k]=!!a.hide;if(a.hide)log(`${NAMES[p]}: фишка ${a.k+1} спряталась в домик`);
     if(v==SWAMP)log(`${NAMES[p]}: фишка ${a.k+1} выбралась из болота`);
+    if(a.cap.length)chop();
     a.cap.forEach(([q,j])=>{S.pcs[q][j]=PRIS+p;S.hid[q][j]=false;log(`${NAMES[p]} срубили фишку ${GEN[q]} ${j+1}: перекидка`);S.again=true});
     if(a.to>=HOME&&a.to<SWAMP)log(`${NAMES[p]}: фишка ${a.k+1} дома`);
   }
