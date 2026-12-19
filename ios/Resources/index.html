@@ -633,7 +633,7 @@ function search(depth,root){
 }
 function botPick(){
   const left=S.used.filter(u=>!u).length;
-  if(Math.random()<.08){const A=actions();if(A.some(a=>a.cap.length)||findCap()!=null){ // now and then a bot doesn't notice a capture
+  if(Math.random()<.1){const A=actions();if(A.some(a=>a.cap.length)||findCap()!=null){ // now and then a bot doesn't notice a capture
     const B=A.filter(a=>!leadsToCap(a));if(B.length)return B.map(a=>[evalAfter(a),a]).sort((x,y)=>y[0]-x[0])[0][1]}}
   return search(Math.min(3,left+1),true).a;
 }
