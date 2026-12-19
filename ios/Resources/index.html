@@ -196,12 +196,12 @@ details li{margin:4px 0}
 <li><span class="e">🪨</span><span><b>Кубик на фишке.</b> Изредка кубик падает на фишку в игре: его число не играет, ходишь только вторым. Куш и 1-1 тогда не считаются.</span></li>
 <li><span class="e">6️⃣</span><span><b>Выход.</b> Фишка выходит только по шестёрке (по кубику 6, не по сумме) на свою клетку с шестью точками.</span></li>
 <li><span class="e">🌀</span><span><b>Домики.</b> Спирали — домики. Встал рядом с домиком — сам решаешь, прятаться или нет. В домике не рубят. Если перед домиком стоит любая фишка, домик закрыт. Если у кого-то выпало <b>1-1</b>, все фишки из домиков уходят обратно в мандалы.</span></li>
-<li><span class="e">🪽</span><span><b>Полёты.</b> Четыре клетки вокруг центра. Стоишь на клетке полёта: на <b>1</b> прыгаешь прямо на соседнюю (только вперёд), на <b>3</b> — по диагонали через центр на противоположную, вперёд или назад. На клетках полёта рубят.</span></li>
+<li><span class="e">🪽</span><span><b>Полёты.</b> Четыре клетки вокруг центра. Стоишь на клетке полёта: на <b>1</b> прыгаешь прямо на соседнюю (только вперёд), на <b>3</b> — по диагонали через центр на противоположную, вперёд или назад. На клетках полёта рубят. Пока в болоте есть фишка, полёт на 3 через центр закрыт для всех. Фишка, подтянутая из болота, закрывает полёт на 1 через свою клетку.</span></li>
 <li><span class="e">🔁</span><span><b>Перекидка.</b> Бросаешь ещё раз после хода: за любой дубль (куш), за полёт, за срубленную фишку.</span></li>
 <li><span class="e">👑</span><span><b>Три куша подряд.</b> Выбросил дубль три раза подряд — можешь забрать себе <b>любую чужую фишку, которая уже дома</b>: нажми на неё. Она уходит к тебе в плен, хозяин выкупает её шестёркой. Право не сгорает, пока не используешь. Перекидка за третий куш остаётся.</span></li>
 <li><span class="e">🚫</span><span><b>Без перепрыгиваний.</b> Перепрыгивать фишки нельзя, ни свои, ни чужие: можно только встать на чужую и срубить. Фишки в домиках и на клетках-шестёрках не мешают.</span></li>
-<li><span class="e">🪓</span><span><b>Рубка.</b> Встал на чужую фишку — срубил, она в плену у тебя, в углу у твоей мандалы. Рубить обязательно, даже через выход по 6 и второй кубик. Мог срубить, но не срубил — фишка уходит в <b>болото</b> (центр). Из болота выходят по шестёрке.</span></li>
-<li><span class="e">💰</span><span><b>Выкуп.</b> Свою срубленную фишку выкупают шестёркой. Шестёрка достаётся тому, кто срубил.</span></li>
+<li><span class="e">🪓</span><span><b>Рубка.</b> Встал на чужую фишку — срубил, она в плену у тебя, в углу у твоей мандалы. Рубить обязательно, даже через выход по 6 и второй кубик. Мог срубить, но не срубил — фишка, которая могла рубить, уходит в <b>болото</b> (центр), даже если зашла домой. Если она ещё была в мандале — в болото уходит фишка, которой сходил. Из болота выходят в два шага: первой шестёркой фишку подтягивают на свою клетку рядом с болотом, второй шестёркой — выводят на старт.</span></li>
+<li><span class="e">💰</span><span><b>Выкуп.</b> Свою срубленную фишку выкупают шестёркой. Тот, у кого выкупили, <b>сразу ходит эту шестёрку</b>, а потом ты ходишь вторым кубиком. С 6-6 можно выкупить две фишки.</span></li>
 <li><span class="e">🏠</span><span><b>Дом.</b> Пять клеток с точками в середине своего луча. Заходить точно на свободную клетку, не перепрыгивая свои фишки; потом можно двигать глубже. Можно не заходить и пойти на второй круг.</span></li>
 <li><span class="e">🏆</span><span><b>Победа.</b> Побеждает тот, кто первым загнал домой все 5 фишек.</span></li>
 </ul></div></div>
@@ -224,7 +224,7 @@ const HOME0=[[1,7],[2,7],[3,7],[4,7],[5,7]],ARROW0=[6,7],CENTER=[7,7],START0=[0,
 const key=x=>x.join(',');
 const SAFE=new Map(); // ring index -> spiral cell
 [0,1,2,3].forEach(k=>[[[2,6],[2,5]],[[3,8],[3,9]]].forEach(([a,sp])=>{const i=RING.findIndex(x=>key(x)==key(rotK(a,k)));SAFE.set(i,rotK(sp,k))}));
-const YARD=-1,PAD=0,HOME=100,SWAMP=200,PRIS=300;
+const YARD=-1,PAD=0,HOME=100,SWAMP=200,SW1=201,PRIS=300; // SW1: pulled out of the swamp onto your own cell next to it
 const $=i=>document.getElementById(i);
 const board=$('board');
 let S,busy=false,timer=null,passT=null,anim=null,thrown=false,pick=null,DSTMAP={},warn='';
@@ -242,6 +242,7 @@ function cellOf(p,k,v){
   if(v==PAD)return rotK(START0,p);
   if(v>=PRIS)return null;
   if(v==SWAMP)return CENTER;
+  if(v==SW1)return rotK(ARROW0,p);
   if(v>=HOME)return rotK(HOME0[v-HOME],p);
   const i=ri(p,v);return (S.hid[p][k]&&SAFE.get(i))||RING[i];
 }
@@ -252,13 +253,15 @@ const padFree=p=>!S.pcs[p].includes(PAD);
 const JUMPS=[];
 {const idx=x=>RING.findIndex(y=>key(y)==key(x));
  const F=[[6,6],[8,6],[8,8],[6,8]].map(idx);
- F.forEach((f,i)=>{JUMPS.push({from:f,to:F[(i+1)%4],die:1,dir:1},{from:f,to:F[(i+2)%4],die:3,dir:1},{from:f,to:F[(i+2)%4],die:3,dir:-1})});}
+ const FC=[[6,6],[8,6],[8,8],[6,8]],mid=i=>{const a=FC[i],b=FC[(i+1)%4];return key([(a[0]+b[0])/2,(a[1]+b[1])/2])};
+ F.forEach((f,i)=>{JUMPS.push({from:f,to:F[(i+1)%4],die:1,dir:1,mid:mid(i)},{from:f,to:F[(i+2)%4],die:3,dir:1},{from:f,to:F[(i+2)%4],die:3,dir:-1})});}
 const FLYC=new Set(['6,6','8,6','8,8','6,8']);
 const JFROM=new Set(JUMPS.map(j=>j.from));
 // returns {to, cap:[[q,j]...]} or null
 function plan(p,k,d,sum){
   const v=S.pcs[p][k];
-  if(v==YARD||v==SWAMP)return !sum&&d==6&&padFree(p)?{to:PAD,cap:[]}:null;
+  if(v==SWAMP)return !sum&&d==6&&!S.pcs[p].includes(SW1)?{to:SW1,cap:[]}:null; // first 6: onto your cell next to the swamp
+  if(v==YARD||v==SW1)return !sum&&d==6&&padFree(p)?{to:PAD,cap:[]}:null; // second 6: out onto your start square
   if(v>=HOME&&v<HOME+5){ // push deeper inside home, without jumping over own pieces
     const j=v-HOME,t=j+d;if(t>4)return null;
     for(let x=j+1;x<=t;x++)if(S.pcs[p].includes(HOME+x))return null;
@@ -287,7 +290,10 @@ function land(p,t){
 function jumpPlans(p,k,d){
   const v=S.pcs[p][k],o=[];if(!isRing(v))return o;
   const i=ri(p,v);
+  const inSwamp=S.pcs.some(P=>P.includes(SWAMP)),near=new Set();for(let q=0;q<4;q++)if(S.pcs[q].includes(SW1))near.add(key(rotK(ARROW0,q)));
   JUMPS.forEach(J=>{if(J.from!=i||J.die!=d)return;
+    if(J.die==3&&inSwamp)return; // a piece in the swamp closes the flight through the centre
+    if(J.die==1&&near.has(J.mid))return; // a piece pulled next to the swamp closes the flight over it
     let delta=(J.to-i+56)%56;if(J.dir<0)delta-=56;
     let t=v+delta;if(t>56)t-=56;if(t<1)return;
     const m=land(p,t);if(m)o.push({...m,jump:true,back:delta<0})});
@@ -300,7 +306,7 @@ function actions(){
   [...S.dice.map((_,i)=>i),'s'].forEach(di=>{if(!usable(di))return;const d=dval(di),sum=di=='s';
     const add=x=>{o.push(x);if(isRing(x.to)&&SAFE.has(ri(p,x.to))&&!inHouse(ri(p,x.to)))o.push({...x,hide:true,cap:[]})};
     for(let k=0;k<NP;k++){let m=plan(p,k,d,sum);if(m)(Array.isArray(m)?m:[m]).forEach(x=>add({di,k,...x}));if(!sum)jumpPlans(p,k,d).forEach(j=>add({di,k,...j}))}
-    if(!sum&&d==6)for(let q=0;q<4;q++)if(q!=p)S.pcs[p].forEach((v,k)=>{if(v==PRIS+q)o.push({di,k,buy:q,cap:[]})});
+    if(!sum&&d==6&&!S.ret)for(let q=0;q<4;q++)if(q!=p)S.pcs[p].forEach((v,k)=>{if(v==PRIS+q)o.push({di,k,buy:q,cap:[]})});
   });
   return o;
 }
@@ -377,6 +383,7 @@ function draw(){
   $('status').textContent=S.winner!=null?`Победили ${NAMES[S.winner]}!`:(S.phase=='first'||S.phase=='firstwait'?'Кто начнёт? Бросают ':'Ходят ')+`${NAMES[S.cur]}${S.human[S.cur]?'':' (бот)'}`;
   $('hint').textContent=S.winner!=null?'':!S.human[S.cur]?'Бот думает…':S.phase=='first'?'Брось один кубик: у кого больше, тот начинает.':S.phase=='firstwait'?'':S.phase=='pass'?'Ход переходит дальше.':S.phase=='roll'?'Брось кубики.':(S.voids&&S.voids.some(Boolean)?'Кубик упал на фишку и не играет. ':'')+(warn?warn+' ':'')+(pick==null?'Нажми на свою фишку, которой хочешь ходить.':'Теперь нажми на клетку, куда её поставить.');
   if(S.human[S.cur]&&canSteal())$('hint').textContent='Три куша подряд: можешь забрать любую чужую фишку из дома, нажми на неё. '+$('hint').textContent;
+  if(S.ret&&S.winner==null)$('hint').textContent=`${NAMES[S.cur]} ходят выкупную шестёрку от ${GEN[S.ret.cur]}. `+(S.human[S.cur]?'Нажми фишку, потом клетку.':'');
   saveGame();
   $('log').innerHTML=S.log.map(t=>`<li>${t}</li>`).join('');
   $('win').style.display=S.winner!=null?'grid':'none';
@@ -474,7 +481,7 @@ function roll(){
   const near=(x,y)=>occList.some(rc=>{const [cx,cy]=ctr(rc);return Math.hypot(x+1.95-cx,y+1.95-cy)<5.2});
   S.dpos=[];
   for(let i=0;i<2;i++){let x,y;
-    if(occList.length&&Math.random()<.06){const [cx,cy]=ctr(occList[Math.floor(Math.random()*occList.length)]);x=cx-1.95+(Math.random()-.5)*2;y=cy-1.95+(Math.random()-.5)*2;S.voids[i]=true;S.used[i]=true}
+    if(occList.length&&Math.random()<.03){const [cx,cy]=ctr(occList[Math.floor(Math.random()*occList.length)]);x=cx-1.95+(Math.random()-.5)*2;y=cy-1.95+(Math.random()-.5)*2;S.voids[i]=true;S.used[i]=true}
     else{let n=0;do{x=3+Math.random()*88;y=3+Math.random()*88}while(++n<60&&(near(x,y)||(i&&Math.hypot(x-S.dpos[0][0],y-S.dpos[0][1])<8)))}
     S.dpos.push([x,y,Math.round(Math.random()*90-45)]);
   }
@@ -494,6 +501,9 @@ function roll(){
 function afterAction(){
   if(S.winner!=null){draw();return}
   const a=actions();
+  if(!a.length&&S.ret){ // the gift 6 is done (or can't be played): back to the buyer's turn
+    if(S.dice.length==1&&!S.used[0])log(`${NAMES[S.cur]}: выкупной шестёркой ходить некуда`);
+    const r=S.ret;S.ret=null;Object.assign(S,{cur:r.cur,dice:r.dice,used:r.used,voids:r.voids,dpos:r.dpos,again:r.again});pick=null;return afterAction()}
   if(!a.length){
     const left=S.dice.some((d,i)=>!S.used[i]);
     if(left)log(`${NAMES[S.cur]}: хода нет`);
@@ -510,7 +520,7 @@ function endTurn(){warn='';S.showFirst=false;
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function pathCells(p,v,d,to){
-  const o=[];if(v==YARD||v==SWAMP)return o;
+  const o=[];if(v==YARD||v==SWAMP||v==SW1)return o;
   if(v>=HOME){for(let i=1;i<=d;i++)o.push(rotK(HOME0[v-HOME+i],p));return o}
   for(let i=1;i<=d;i++){const t=v+i;
     if(to>=HOME&&t>=57)o.push(rotK(HOME0[t-57],p));
@@ -518,22 +528,26 @@ function pathCells(p,v,d,to){
   return o;
 }
 async function act(a,hold){
-  busy=true;const p=S.cur,d=dval(a.di);
+  const G=S;busy=true;const p=S.cur,d=dval(a.di);
   const capK=findCap();
   if(a.di=='s'){S.used[0]=S.used[1]=true}else S.used[a.di]=true;
-  if(a.buy!=null){S.pcs[p][a.k]=YARD;S.bonus[a.buy]++;log(`${NAMES[p]} выкупили фишку ${a.k+1} у ${GEN[a.buy]}: им достаётся шестёрка`)}
+  if(a.buy!=null){S.pcs[p][a.k]=YARD;log(`${NAMES[p]} выкупили фишку ${a.k+1} у ${GEN[a.buy]}: те сразу ходят эту шестёрку`);
+    S.ret={cur:p,dice:S.dice,used:S.used,voids:S.voids,dpos:S.dpos,again:S.again};S.cur=a.buy;S.dice=[6];S.used=[false];S.voids=[false];S.dpos=[];S.again=false;pick=null}
   else{
     const v=S.pcs[p][a.k];
-    if(a.jump){anim={p,k:a.k,c:RING[ri(p,a.to)]};draw();knock(.7);await wait(350);log(`${NAMES[p]}: фишка ${a.k+1} полетела${a.back?' назад':''}`);S.again=true}
-    else for(const c of pathCells(p,v,d,a.to)){anim={p,k:a.k,c};draw();knock(.45);await wait(150)}
-    anim=null;if(v==YARD||v==SWAMP)knock(.6);S.pcs[p][a.k]=a.to;S.hid[p][a.k]=!!a.hide;if(a.hide)log(`${NAMES[p]}: фишка ${a.k+1} спряталась в домик`);
-    if(v==SWAMP)log(`${NAMES[p]}: фишка ${a.k+1} выбралась из болота`);
+    if(a.jump){anim={p,k:a.k,c:RING[ri(p,a.to)]};draw();knock(.7);await wait(350);if(S!==G)return;log(`${NAMES[p]}: фишка ${a.k+1} полетела${a.back?' назад':''}`);S.again=true}
+    else for(const c of pathCells(p,v,d,a.to)){anim={p,k:a.k,c};draw();knock(.45);await wait(150);if(S!==G)return}
+    anim=null;if(v==YARD||v==SWAMP||v==SW1)knock(.6);S.pcs[p][a.k]=a.to;S.hid[p][a.k]=!!a.hide;if(a.hide)log(`${NAMES[p]}: фишка ${a.k+1} спряталась в домик`);
+    if(v==SWAMP)log(`${NAMES[p]}: фишка ${a.k+1} подтянута из болота на клетку рядом`);
+    if(v==SW1)log(`${NAMES[p]}: фишка ${a.k+1} выбралась из болота на старт`);
     if(a.cap.length)chop();
     a.cap.forEach(([q,j])=>{S.pcs[q][j]=PRIS+p;S.hid[q][j]=false;log(`${NAMES[p]} срубили фишку ${GEN[q]} ${j+1}: перекидка`);S.again=true});
     if(a.to>=HOME&&a.to<SWAMP)log(`${NAMES[p]}: фишка ${a.k+1} дома`);
   }
   if(!a.cap.length&&capK!=null&&findCap()==null){
-    const k=capK;if(S.pcs[p][k]<HOME||S.pcs[p][k]==YARD){S.pcs[p][k]=SWAMP;S.hid[p][k]=false;log(`${NAMES[p]} не срубили, хотя могли: фишка ${k+1} уходит в болото`)}
+    // the piece that could capture goes to the swamp (even if it just went home); if it was still in the mandala, the piece that moved goes instead
+    let k=capK;if(S.pcs[p][k]==YARD&&a.buy==null&&a.k!=k)k=a.k;
+    const v=S.pcs[p][k];if(v!=YARD&&v!=SWAMP&&v<PRIS){S.pcs[p][k]=SWAMP;S.hid[p][k]=false;log(`${NAMES[p]} не срубили, хотя могли: фишка ${k+1} уходит в болото`)}
   }
   if(S.pcs[p].every(v=>v>=HOME&&v<SWAMP)){S.winner=p;log(`${NAMES[p]} победили!`)}
   busy=false;if(!hold)afterAction();
@@ -548,7 +562,7 @@ function value(p){
   let s=0;
   S.pcs[p].forEach((v,k)=>{
     if(v==YARD)s-=10;else if(v==PAD)s+=25; // start square is safe: worth keeping a piece there
-    else if(v>=PRIS)s-=12;else if(v==SWAMP)s-=6;
+    else if(v>=PRIS)s-=12;else if(v==SWAMP)s-=6;else if(v==SW1)s-=2;
     else if(v>=HOME)s+=110+(v-HOME)*3;
     else{const i=ri(p,v),hid=S.hid[p][k],risk=hid?.11:threat(p,i);s+=14+v*1.2-risk*(18+v*1.3)}});
   return s;
@@ -580,7 +594,7 @@ function findCap(depth=2){
 }
 function leadsToCap(a){if(a.cap.length)return true;const undo=applySim(a);const r=findCap(1);undo();return r!=null}
 async function actCombo([a1,a2]){
-  await act(a1,true);
+  const G=S;await act(a1,true);if(S!==G)return;
   if(S.winner!=null){afterAction();return}
   const m=actions().find(x=>x.k==a2.k&&x.di==a2.di&&x.to==a2.to&&!!x.hide==!!a2.hide&&!!x.jump==!!a2.jump&&!!x.back==!!a2.back);
   if(m)await act(m);else afterAction();
@@ -596,13 +610,15 @@ function search(depth,root){
   for(const a of A){
     const kb=S.bonus.slice();if(a.buy!=null)S.bonus[a.buy]++;
     const undo=applySim(a);const r=search(depth-1,false);undo();S.bonus=kb;
-    const s=r.s+(a.cap.length?14:0)+(a.jump?10:0)+(a.di=='s'?-.5:0);
+    const s=r.s+(a.cap.length?14:0)+(a.jump?16:0)+(a.di=='s'?-.5:0);
     if(s>best.s)best={s,a};
   }
   return best;
 }
 function botPick(){
   const left=S.used.filter(u=>!u).length;
+  if(Math.random()<.1){const A=actions();if(A.some(a=>a.cap.length)||findCap()!=null){ // now and then a bot doesn't notice a capture
+    const B=A.filter(a=>!leadsToCap(a));if(B.length)return B.map(a=>[evalAfter(a),a]).sort((x,y)=>y[0]-x[0])[0][1]}}
   return search(Math.min(3,left+1),true).a;
 }
 // three kushes in a row: take any opponent piece that is already home (it goes to your prison)
@@ -629,7 +645,7 @@ function firstRoll(){
     S.dice=[];S.dpos=[];draw();schedule()},1500);
 }
 function userMove(k){if(busy||!S.human[S.cur]||S.phase!='move')return;pick=pick===k?null:k;draw()}
-function dest(a){const p=S.cur;if(a.to==PAD)return rotK(START0,p);if(a.to>=HOME)return rotK(HOME0[a.to-HOME],p);const i=ri(p,a.to);return a.hide?SAFE.get(i):RING[i]}
+function dest(a){const p=S.cur;if(a.to==PAD)return rotK(START0,p);if(a.to==SW1)return rotK(ARROW0,p);if(a.to>=HOME)return rotK(HOME0[a.to-HOME],p);const i=ri(p,a.to);return a.hide?SAFE.get(i):RING[i]}
 function best1(L){ // same target cell reachable several ways: prefer a single die, and a flight that doesn't skip your home
   return L.slice().sort((x,y)=>((x.di=='s')-(y.di=='s'))||((y.back?1:0)-(x.back?1:0))*(S.pcs[S.cur][x.k]>28?1:-1))[0]}
 [0,1].forEach(i=>$('d'+i).onclick=()=>{if(S.phase=='roll'||S.phase=='first')userRoll()});
@@ -649,7 +665,7 @@ function newGame(){inGame=true;showGame();clearTimeout(timer);clearTimeout(passT
 $('new').onclick=()=>{closeSheets();newGame()};$('again').onclick=newGame;
 // ----- screens: main menu, game, settings and rules sheets -----
 let inGame=false;
-function saveGame(){try{if(S&&inGame)localStorage.setItem('manda-game',JSON.stringify(S))}catch(_){}}
+function saveGame(){try{if(S&&inGame&&!busy)localStorage.setItem('manda-game',JSON.stringify(S))}catch(_){}}
 function savedGame(){try{const d=JSON.parse(localStorage.getItem('manda-game')||'null');return d&&d.v==7&&d.pcs&&d.winner==null?d:null}catch(_){return null}}
 function showMenu(){clearTimeout(timer);clearTimeout(passT);saveGame();inGame=false;closeSheets();$('game').hidden=true;$('menu').hidden=false;$('menuToggles').append($('toggles'));
   const sv=savedGame();$('contb').hidden=!sv;$('startb').textContent=sv?'Новая игра':'Начать игру';$('startb').classList.toggle('alt',!!sv);
@@ -668,7 +684,7 @@ function closeSheets(){document.querySelectorAll('.sheet.open').forEach(x=>x.cla
 $('gearb').onclick=()=>openSheet('settings');$('rulesb').onclick=()=>openSheet('rules');
 document.querySelectorAll('.sheet').forEach(sh=>sh.addEventListener('click',e=>{if(e.target==sh||e.target.closest('[data-close]'))closeSheets()}));
 function start(d){if(d&&d.v==7&&d.pcs){S=d;S.kush=S.kush||[0,0,0,0];S.steal=S.steal||[false,false,false,false];inGame=true;showGame();applyColors();$('color').value=String(S.colors[2]);if(S.phase=='firstwait'){S.phase='first';delete S.frolls[S.cur]}if(S.phase=='first'){S.dice=[];S.dpos=[]}busy=false;$('mode').value=String(S.mode);if(S.phase=='pass'){S.phase='move';afterAction()}else if(S.phase=='move')afterAction();else{draw();schedule()}}else{S=null;showMenu()}}
-window.claude?.hot?.snapshot?.(()=>S);window.__mdbg=()=>S;window.__dst=()=>Object.keys(DSTMAP);
+window.claude?.hot?.snapshot?.(()=>S);window.__mdbg=()=>S;window.__act=act;window.__ring=RING;window.__jp=jumpPlans;window.__dst=()=>Object.keys(DSTMAP);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
