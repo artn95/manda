@@ -593,7 +593,7 @@ function value(p){
   let s=0;
   S.pcs[p].forEach((v,k)=>{
     if(v==YARD)s-=10;else if(v==PAD)s+=25; // start square is safe: worth keeping a piece there
-    else if(v>=PRIS)s-=12;else if(v==SWAMP)s-=6;else if(v==SW1)s-=14;
+    else if(v>=PRIS)s-=30;else if(v==SWAMP)s-=6;else if(v==SW1)s-=14;
     else if(v>=HOME)s+=110+(v-HOME)*3;
     else{const i=ri(p,v),hid=S.hid[p][k],risk=hid?.11:threat(p,i);s+=14+v*1.2-risk*(18+v*1.3)}});
   return s;
@@ -603,7 +603,7 @@ function evalAfter(a){
   if(a.buy!=null){S.pcs[p][a.k]=YARD;S.bonus[a.buy]++}
   else{S.pcs[p][a.k]=a.to;S.hid[p][a.k]=!!a.hide;a.cap.forEach(([q,j])=>S.pcs[q][j]=PRIS+p)}
   let sc=value(p);for(let q=0;q<4;q++)if(q!=p)sc-=value(q)*.45;
-  if(a.cap.length||a.jump)sc+=12;if(a.buy!=null)sc-=6;
+  if(a.cap.length||a.jump)sc+=12;if(a.buy!=null)sc-=2;
   S.pcs=keep;S.hid=kh;S.bonus=kb;
   return sc;
 }
@@ -630,6 +630,15 @@ async function actCombo([a1,a2]){
   const m=actions().find(x=>x.k==a2.k&&x.di==a2.di&&x.to==a2.to&&!!x.hide==!!a2.hide&&!!x.jump==!!a2.jump&&!!x.back==!!a2.back);
   if(m)await act(m);else afterAction();
 }
+// the player we buy from moves that 6 at once: guess their best move (it may hit us, or hit someone else)
+function simGift(q){
+  const keep={cur:S.cur,dice:S.dice,used:S.used,ret:S.ret},kp=S.pcs.map(x=>x.slice()),kh=S.hid.map(x=>x.slice());
+  S.cur=q;S.dice=[6];S.used=[false];S.ret={};
+  let best=null,bs=-1e9;actionsRaw().forEach(a=>{const v=evalAfter(a)+(a.cap.length?20:0);if(v>bs){bs=v;best=a}});
+  if(best){S.pcs[q][best.k]=best.to;S.hid[q][best.k]=!!best.hide;best.cap.forEach(([x,j])=>{S.pcs[x][j]=PRIS+q;S.hid[x][j]=false})}
+  const after={pcs:S.pcs,hid:S.hid};Object.assign(S,keep);
+  return()=>{S.pcs=kp;S.hid=kh};
+}
 function stateScore(p){let sc=value(p);for(let q=0;q<4;q++)if(q!=p)sc-=value(q)*.45;return sc}
 // look ahead over the whole turn: try every order of the remaining dice and keep the best line
 function search(depth,root){
@@ -639,8 +648,7 @@ function search(depth,root){
   if(A.length>14)A=A.map(a=>[evalAfter(a),a]).sort((x,y)=>y[0]-x[0]).slice(0,14).map(x=>x[1]);
   let best={s:-1e9,a:A[0]};
   for(const a of A){
-    const kb=S.bonus.slice();if(a.buy!=null)S.bonus[a.buy]++;
-    const undo=applySim(a);const r=search(depth-1,false);undo();S.bonus=kb;
+    const undo=applySim(a);const ug=a.buy!=null?simGift(a.buy):null;const r=search(depth-1,false);if(ug)ug();undo();
     const s=r.s+(a.cap.length?14:0)+(a.jump?16:0)+(a.di=='s'?-.5:0);
     if(s>best.s)best={s,a};
   }
