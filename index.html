@@ -343,7 +343,7 @@ let NB=null;
 function click(t,g,hp){if(!NB){const len=Math.floor(AC.sampleRate*.012);NB=AC.createBuffer(1,len,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,6)}
   const s=AC.createBufferSource(),f=AC.createBiquadFilter(),e=AC.createGain();s.buffer=NB;f.type='highpass';f.frequency.value=hp;e.gain.value=g;s.connect(f).connect(e).connect(AC.destination);s.start(t)}
 function knock(gain,delay=0,dice=false){ // dice: a hard plastic cube hitting wood; otherwise a wooden piece set down
-  if(!AC||!soundOn)return;if(!dice&&playRec(['k1','k2','k3'],delay,Math.min(1,gain*1.5),.68+Math.random()*.06,1800))return;try{
+  if(!AC||!soundOn)return;if(!dice&&playRec(['k1','k2','k3'],delay,gain*.75,.68+Math.random()*.06,1100))return;try{
   const t=AC.currentTime+delay;
   if(dice){const f=1700+Math.random()*500;
     click(t,gain*.9,2500);[1,1.59,2.31,3.1].forEach((m,i)=>ping(t,f*m,gain*[.18,.11,.07,.04][i],.035+.02*Math.random()));
