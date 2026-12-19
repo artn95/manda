@@ -30,6 +30,8 @@ box-shadow:0 0 0 10px #5a3518,0 0 0 13px #3a210e,0 20px 50px #000a;display:grid;
 .pc.picked{outline:4px solid #fff;animation:none;transform:scale(1.12)}
 .dst{z-index:7;align-self:center;justify-self:center;width:64%;aspect-ratio:1;border-radius:50%;padding:0;min-height:0;border:3px dashed #1f5fd0;background:#ffffffcc;color:#1a2f60;font:400 clamp(10px,1.6vw,15px) 'Russo One';cursor:pointer;box-shadow:0 0 0 3px #fff8}
 .dst:hover,.dst:focus-visible{background:#fff;outline:3px solid #1f5fd0}
+.fdie{z-index:4;align-self:center;justify-self:center;width:84%;aspect-ratio:1;border-radius:16%;background:#fffaf0;border:3px solid;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9%;box-shadow:0 2px 4px #0006}
+.fdie i{border-radius:50%;background:#2a1a0e;margin:10%;visibility:hidden}
 .jail{z-index:4;display:grid;gap:2px;align-content:start;padding:3px;background:#5a35184d;border:1.5px dashed var(--line);border-radius:10px}
 .jail .mini2{width:100%;border-width:1px;box-shadow:0 1px 2px #0008;cursor:default}
 
@@ -272,6 +274,8 @@ function draw(){
     const pv=S.pcs[S.cur][pick],k0=S.pcs[S.cur].indexOf(PAD);
     if((pv==YARD||pv==SWAMP)&&k0>=0)acts.filter(a=>a.k==k0&&a.di!='s'&&!a.hide&&!a.jump&&S.dice[a.di]!=6).forEach(a1=>{const c=key(dest(a1));const undo=applySim(a1);
       const a2=actions().find(x=>x.k==pick&&x.to==PAD);undo();if(a2&&!DSTMAP[c])DSTMAP[c]={combo:[a1,a2],k:pick}})}
+  if(S.phase=='first'||S.phase=='firstwait'||S.showFirst)for(const q in (S.frolls||{})){const [r,c]=rotK([0,4],+q),v=S.frolls[q];
+    h+=`<div class="fdie" style="grid-area:${r+1}/${c+1};border-color:${COLORS[q]}" title="${NAMES[q]}: ${v}">${[0,1,2,3,4,5,6,7,8].map(j=>`<i style="visibility:${DP[v].includes(j)?'visible':'hidden'}"></i>`).join('')}</div>`}
   (S.dpos||[]).forEach(([x,y,r],i)=>{if(S.dice[i]==null)return;
     h+=`<div class="bdie${S.voids&&S.voids[i]?' void':''}" data-d="${i}" style="left:${x}%;top:${y}%"><div class="bshadow"></div><div class="cube" style="transform:${FACE_ROT[S.dice[i]]} ">${cubeFaces()}</div></div>`});
   board.innerHTML=h;
@@ -403,7 +407,7 @@ function afterAction(){
   }
   draw();schedule();
 }
-function endTurn(){warn='';
+function endTurn(){warn='';S.showFirst=false;
   if(S.phase!='pass')return;
   if(S.again){S.again=false;log(`${NAMES[S.cur]}: перекидка`)}
   else S.cur=NEXT(S.cur);
@@ -517,8 +521,8 @@ function firstRoll(){
     S.fi++;
     if(S.fi<S.fcand.length){S.cur=S.fcand[S.fi];S.phase='first'}
     else{const mx=Math.max(...S.fcand.map(q=>S.frolls[q])),w=S.fcand.filter(q=>S.frolls[q]==mx);
-      if(w.length==1){S.cur=w[0];S.phase='roll';log(`Начинают ${NAMES[w[0]]} (выбросили ${mx})`)}
-      else{S.fcand=w;S.fi=0;S.frolls={};S.cur=w[0];S.phase='first';log(`Ничья у ${w.map(q=>GEN[q]).join(', ')} — перебрасывают`)}}
+      if(w.length==1){S.cur=w[0];S.phase='roll';S.showFirst=true;log(`Начинают ${NAMES[w[0]]} (выбросили ${mx})`)}
+      else{S.fcand=w;S.fi=0;w.forEach(q=>delete S.frolls[q]);S.cur=w[0];S.phase='first';log(`Ничья у ${w.map(q=>GEN[q]).join(', ')} — перебрасывают`)}}
     S.dice=[];S.dpos=[];draw();schedule()},1500);
 }
 function userMove(k){if(busy||!S.human[S.cur]||S.phase!='move')return;pick=pick===k?null:k;draw()}
