@@ -98,6 +98,7 @@ box-shadow:0 0 0 10px #5a3518,0 0 0 13px #3a210e,0 20px 50px #000a;display:grid;
 .fdie i{border-radius:50%;background:#2a1a0e;margin:10%;visibility:hidden}
 .jail{z-index:4;display:grid;gap:2px;align-content:start;padding:3px;background:#5a35184d;border:1.5px dashed var(--line);border-radius:10px}
 .jailpc{pointer-events:none;box-shadow:0 2px 3px #0009}
+.jailpc.buyable{pointer-events:auto;cursor:pointer}
 .jail .mini2{width:100%;border-width:1px;box-shadow:0 1px 2px #0008;cursor:default}
 
 .mand svg *{stroke-width:1.1;opacity:.6}
@@ -177,7 +178,7 @@ details li{margin:4px 0}
 <div id="board"></div>
 <div class="ctrl">
 <div class="dice"><button class="die" id="d0" aria-label="Кубик 1"></button><button class="die" id="d1" aria-label="Кубик 2"></button><span id="extra"></span></div>
-<div class="acts"><button id="rollb">Бросить кубики</button><button id="buyb" hidden>Выкупить за 6</button></div>
+<div class="acts"><button id="rollb">Бросить кубики</button><button id="buyb" hidden>Выкупить за 6</button><button id="skipb" hidden>Пропустить</button></div>
 <button class="ib" id="gearb" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <div class="txt"><div id="status">…</div><div id="hint"></div></div>
 </div>
@@ -209,9 +210,9 @@ details li{margin:4px 0}
 <li><span class="e">🔁</span><span><b>Перекидка.</b> Бросаешь ещё раз после хода: за любой дубль (куш), за полёт, за срубленную фишку.</span></li>
 <li><span class="e">👑</span><span><b>Три куша подряд.</b> Выбросил дубль три раза подряд — можешь забрать себе <b>любую чужую фишку, которая уже дома</b>: нажми на неё. Она уходит к тебе в плен, хозяин выкупает её шестёркой. Право не сгорает, пока не используешь. Перекидка за третий куш остаётся.</span></li>
 <li><span class="e">🚫</span><span><b>Без перепрыгиваний.</b> Перепрыгивать фишки нельзя, ни свои, ни чужие: можно только встать на чужую и срубить. Фишки в домиках и на клетках-шестёрках не мешают.</span></li>
-<li><span class="e">🪓</span><span><b>Рубка.</b> Встал на чужую фишку — срубил, она в плену у тебя, в углу у твоей мандалы. Рубить обязательно, даже через выход по 6 и второй кубик. Мог срубить, но не срубил — фишка, которая могла рубить, уходит в <b>болото</b> (центр), даже если зашла домой. Если она ещё была в мандале — в болото уходит фишка, которой сходил. Из болота выходят в два шага: первой шестёркой фишку подтягивают на свою клетку рядом с болотом, второй шестёркой — забирают обратно в свою мандалу, как будто с нуля.</span></li>
-<li><span class="e">💰</span><span><b>Выкуп.</b> Свою срубленную фишку выкупают шестёркой. Сначала ты доигрываешь свой ход, а сразу после него тот, у кого выкупили, <b>ходит эту шестёрку</b>. Шестёрка не копится на потом. Ход надо делать полностью: выкупить нельзя, если из-за этого пропадёт второй кубик (например, 6-4, а четвёркой после выкупа ходить нечем, хотя без выкупа можно выставить фишку и пройти 4). С 6-6 можно выкупить две фишки.</span></li>
-<li><span class="e">🏠</span><span><b>Дом.</b> Пять клеток с точками в середине своего луча. Заходить точно на свободную клетку, не перепрыгивая свои фишки; потом можно двигать глубже. Можно не заходить и пойти на второй круг.</span></li>
+<li><span class="e">🪓</span><span><b>Рубка.</b> Встал на чужую фишку — срубил, она в плену у тебя, в углу у твоей мандалы. Рубить обязательно, даже через выход по 6 и второй кубик. Только рубка на втором круге (когда фишка проходит мимо своего дома) — по желанию. Мог срубить, но не срубил — фишка, которая могла рубить, уходит в <b>болото</b> (центр), даже если зашла домой. Если она ещё была в мандале — в болото уходит фишка, которой сходил. Из болота выходят в два шага: первой шестёркой фишку подтягивают на свою клетку рядом с болотом, второй шестёркой — забирают обратно в свою мандалу, как будто с нуля (нажми фишку, потом любое место своей мандалы).</span></li>
+<li><span class="e">💰</span><span><b>Выкуп.</b> Свою срубленную фишку выкупают шестёркой: нажми свою фишку в углу у того, у кого хочешь выкупить. Сначала ты доигрываешь свой ход, а сразу после него тот, у кого выкупили, <b>ходит эту шестёрку</b>. Шестёрка не копится на потом. Ход надо делать полностью: выкупить нельзя, если из-за этого пропадёт второй кубик (например, 6-4, а четвёркой после выкупа ходить нечем, хотя без выкупа можно выставить фишку и пройти 4). С 6-6 можно выкупить две фишки.</span></li>
+<li><span class="e">🏠</span><span><b>Дом.</b> Пять клеток с точками в середине своего луча. Заходить точно на свободную клетку, не перепрыгивая свои фишки; потом можно двигать глубже. Можно не заходить и пойти на второй круг. Если осталась последняя фишка и точного числа нет, можно нажать «Пропустить» и не идти на второй круг.</span></li>
 <li><span class="e">🏆</span><span><b>Победа.</b> Побеждает тот, кто первым загнал домой все 5 фишек.</span></li>
 </ul></div></div>
 <div id="win"><div><h2 id="wint"></h2><button id="again">Ещё раз</button></div></div>
@@ -283,8 +284,8 @@ function plan(p,k,d,sum){
   if(S.hid[p][k]&&onRing(ri(p,v)).length)return null; // someone stands in front of the house: it is closed
   let t=v+d;
   const home=t>=57&&t<=61&&!S.pcs[p].includes(HOME+t-57)&&!blocked(p,v,d,true)?{to:HOME+t-57,cap:[]}:null;
-  if(t>56)t-=56;
-  const r=blocked(p,v,d,false)?null:land(p,t);
+  const lap2=t>56;if(t>56)t-=56;
+  let r=blocked(p,v,d,false)?null:land(p,t);if(r&&lap2)r={...r,lap2:true}; // past your home onto a second lap
   return home&&r?[home,r]:home||r;
 }
 // no piece (any colour) may be jumped over on the way; a piece in a house or on a start square doesn't block
@@ -307,8 +308,8 @@ function jumpPlans(p,k,d){
     if(J.die==3&&inSwamp)return; // a piece in the swamp closes the flight through the centre
     if(J.die==1&&near.has(J.mid))return; // a piece pulled next to the swamp closes the flight over it
     let delta=(J.to-i+56)%56;if(J.dir<0)delta-=56;
-    let t=v+delta;if(t>56)t-=56;if(t<1)return;
-    const m=land(p,t);if(m)o.push({...m,jump:true,back:delta<0})});
+    let t=v+delta;const lap2=t>56;if(t>56)t-=56;if(t<1)return;
+    const m=land(p,t);if(m)o.push({...m,jump:true,back:delta<0,lap2})});
   return o;
 }
 const dval=di=>di=='s'?S.dice[0]+S.dice[1]:S.dice[di];
@@ -318,6 +319,10 @@ function maxUse(){const A=actionsRaw();let best=0;const left=S.used.filter(u=>!u
   for(const a of A){const undo=applySim(a);const n=(a.di=='s'?2:1)+maxUse();undo();if(n>best)best=n;if(best>=left)break}return best}
 function actions(){const A=actionsRaw();if(!A.some(a=>a.buy!=null))return A;
   const full=maxUse();return A.filter(a=>{if(a.buy==null)return true;const undo=applySim(a);const n=1+maxUse();undo();return n>=full})}
+// your last piece can't get home with these dice and could only go round again: you may skip instead
+function canSkip(){const P=S.pcs[S.cur],out=P.filter(v=>!(v>=HOME&&v<SWAMP));if(out.length!=1||!isRing(out[0]))return false;
+  const A=actions();return A.length>0&&A.every(a=>a.lap2&&a.buy==null)}
+function skipMove(){S.used=S.used.map(()=>true);log(`${NAMES[S.cur]}: пропускают ход, ждут точного числа`);pick=null;afterAction()}
 function actionsRaw(){
   const p=S.cur,o=[];
   [...S.dice.map((_,i)=>i),'s'].forEach(di=>{if(!usable(di))return;const d=dval(di),sum=di=='s';
@@ -363,19 +368,23 @@ function draw(){
     h+=`<div class="mand" style="grid-area:${r0+1}/${c0+1}/span 5/span 5">${MAND}</div>`;
   }
   put(CENTER,svg(cross),'swamp');
-  YARD0.forEach((x,k)=>{if(S.pcs[S.cur]&&S.pcs[S.cur][k]!=YARD){const [r,c]=rotK(x,S.cur);h+=`<div data-rc="${r},${c}" style="grid-area:${r+1}/${c+1};z-index:2"></div>`}});
+  // invisible tap targets over your own mandala (to bring a piece back from the swamp)
+  const yardCells=[];for(let r=0;r<5;r++)for(let c=0;c<5;c++){const [rr,cc]=rotK([r,c],S.cur);yardCells.push(key([rr,cc]));if(!(S.pcs[S.cur]||[]).some((v,k)=>v==YARD&&key(rotK(YARD0[k],S.cur))==key([rr,cc])))h+=`<div data-rc="${rr},${cc}" style="grid-area:${rr+1}/${cc+1};z-index:2"></div>`}
   const at={};
   for(let p=0;p<4;p++)S.pcs[p].forEach((v,k)=>{const c=cellOf(p,k,v);if(c)(at[key(c)]=at[key(c)]||[]).push([p,k])});
   const OFF=[[-24,-24],[24,-24],[-24,24],[24,24],[0,0]];
   for(const c in at){const [r,cc]=c.split(',').map(Number),g=at[c];
     g.forEach(([p,k],i)=>{const m=g.length>1,o=OFF[i%5],ok=p==S.cur&&can.includes(k),pk=ok&&pick===k;
       h+=`<div class="pc${ok?' can':''}${pk?' picked':''}" data-rc="${r},${cc}" data-p="${p}" data-k="${k}" style="grid-area:${r+1}/${cc+1};background:${COLORS[p]};--sw:${DARK[p]?'#f6e3c2':'#2a140a'};${m?`transform:translate(${o[0]}%,${o[1]}%) scale(.6)`:''}" ${ok?`tabindex="0" role="button"`:''} aria-label="${NAMES[p]}, фишка ${k+1}">${SWIRL}</div>`})}
+  const buyFrom=new Set(S.phase=='move'&&S.human[S.cur]&&!busy&&S.winner==null?actions().filter(a=>a.buy!=null).map(a=>a.buy):[]);
   // prisoners lie in the capturer's corner strip: one stack per colour, full size, each piece shifted a little so they can be counted
   for(let c=0;c<4;c++){const by={};for(let q=0;q<4;q++)S.pcs[q].forEach((v,j)=>{if(v==PRIS+c)(by[q]=by[q]||[]).push(j)});
     Object.keys(by).map(Number).sort().forEach((q,gi)=>{const [r,cc]=rotK([0,gi],c),n=by[q].length;
       by[q].forEach((j,i)=>{const o=(i-(n-1)/2)*17;
-        h+=`<span class="pc jailpc" style="grid-area:${r+1}/${cc+1};background:${COLORS[q]};--sw:${DARK[q]?'#f6e3c2':'#2a140a'};transform:translate(${o}%,${-o}%);z-index:${4+i}" title="В плену у ${GEN[c]}" aria-label="${NAMES[q]}, фишка ${j+1}, в плену у ${GEN[c]}">${SWIRL}</span>`})})}
+        const bq=buyFrom.has(c)&&q==S.cur;
+        h+=`<span class="pc jailpc${bq?' buyable':''}" ${bq?`data-buy="${c}" data-bk="${j}" role="button" tabindex="0"`:''} style="grid-area:${r+1}/${cc+1};background:${COLORS[q]};--sw:${DARK[q]?'#f6e3c2':'#2a140a'};transform:translate(${o}%,${-o}%);z-index:${4+i}" title="В плену у ${GEN[c]}" aria-label="${NAMES[q]}, фишка ${j+1}, в плену у ${GEN[c]}">${SWIRL}</span>`})})}
   DSTMAP={};if(pick!=null){const g={};acts.filter(a=>a.k==pick).forEach(a=>{const c=key(dest(a));(g[c]=g[c]||[]).push(a)});for(const c in g)DSTMAP[c]=best1(g[c]);
+    const toYard=acts.find(a=>a.k==pick&&a.to==YARD);if(toYard)yardCells.forEach(c=>{if(!DSTMAP[c])DSTMAP[c]=toYard});
     // two moves of the same piece in a row (e.g. out on a 6, then on with the other die; or step onto a flight cell, then fly)
     acts.filter(a=>a.k==pick&&a.di!='s').forEach(a1=>{const undo=applySim(a1);
       actions().filter(a=>a.k==pick&&a.buy==null&&a.di!='s').forEach(a2=>{const c=key(dest(a2));if(!DSTMAP[c])DSTMAP[c]={combo:[a1,a2],k:pick}});undo()});
@@ -399,6 +408,7 @@ function draw(){
   const hum=S.human[S.cur]&&S.winner==null;
   $('rollb').hidden=!(hum&&(S.phase=='roll'||S.phase=='first'));$('rollb').textContent=S.phase=='first'?'Бросить один':'Бросить';
   $('buyb').hidden=!(hum&&S.phase=='move'&&actions().some(a=>a.buy!=null));
+  $('skipb').hidden=!(hum&&S.phase=='move'&&!busy&&canSkip());
   $('turnchip').innerHTML=S.winner!=null?'':`<span class="dot" style="background:${COLORS[S.cur]}"></span>${NAMES[S.cur]}${S.human[S.cur]?'':' · бот'}`;
   $('status').textContent=S.winner!=null?`Победили ${NAMES[S.winner]}!`:(S.phase=='first'||S.phase=='firstwait'?'Кто начнёт? Бросают ':'Ходят ')+`${NAMES[S.cur]}${S.human[S.cur]?'':' (бот)'}`;
   $('hint').textContent=S.winner!=null?'':!S.human[S.cur]?'Бот думает…':S.phase=='first'?'Брось один кубик: у кого больше, тот начинает.':S.phase=='firstwait'?'':S.phase=='pass'?'Ход переходит дальше.':S.phase=='roll'?'Брось кубики.':(S.voids&&S.voids.some(Boolean)?'Кубик упал на фишку и не играет. ':'')+(warn?warn+' ':'')+(pick==null?'Нажми на свою фишку, которой хочешь ходить.':'Теперь нажми на клетку, куда её поставить.');
@@ -621,12 +631,14 @@ function applySim(a){
 // returns the index of the piece that would capture, or null
 function findCap(depth=2){
   const A=actions();
-  const c=A.find(a=>a.cap.length);if(c)return c.k;
+  const c=A.find(mustCap);if(c)return c.k;
   if(depth<=1)return null;
   for(const a of A){if(a.buy!=null||a.hide)continue;const undo=applySim(a);const r=findCap(depth-1);undo();if(r!=null)return r}
   return null;
 }
-function leadsToCap(a){if(a.cap.length)return true;const undo=applySim(a);const r=findCap(1);undo();return r!=null}
+// a capture on a second lap (going past your own home) is up to you, not compulsory
+const mustCap=a=>a.cap.length>0&&!a.lap2;
+function leadsToCap(a){if(mustCap(a))return true;const undo=applySim(a);const r=findCap(1);undo();return r!=null}
 async function actCombo([a1,a2]){
   const G=S;await act(a1,true);if(S!==G)return;
   if(S.winner!=null){afterAction();return}
@@ -647,7 +659,7 @@ function stateScore(p){let sc=value(p);for(let q=0;q<4;q++)if(q!=p)sc-=value(q)*
 function search(depth,root){
   const p=S.cur;let A=actions();
   if(!A.length||depth==0)return {s:stateScore(p)};
-  if(root){let c=A.filter(a=>a.cap.length);if(!c.length)c=A.filter(leadsToCap);if(c.length)A=c} // capturing is compulsory
+  if(root){let c=A.filter(mustCap);if(!c.length)c=A.filter(leadsToCap);if(c.length)A=c} // capturing is compulsory
   if(A.length>14)A=A.map(a=>[evalAfter(a),a]).sort((x,y)=>y[0]-x[0]).slice(0,14).map(x=>x[1]);
   let best={s:-1e9,a:A[0]};
   for(const a of A){
@@ -659,7 +671,8 @@ function search(depth,root){
 }
 function botPick(){
   const left=S.used.filter(u=>!u).length;
-  if(Math.random()<.1){const A=actions();if(A.some(a=>a.cap.length)||findCap()!=null){ // now and then a bot doesn't notice a capture
+  if(canSkip())return {skip:true};
+  if(Math.random()<.1){const A=actions();if(A.some(mustCap)||findCap()!=null){ // now and then a bot doesn't notice a capture
     const B=A.filter(a=>!leadsToCap(a));if(B.length)return B.map(a=>[evalAfter(a),a]).sort((x,y)=>y[0]-x[0])[0][1]}}
   return search(Math.min(3,left+1),true).a;
 }
@@ -671,7 +684,7 @@ function doSteal(q,j){const p=S.cur;S.pcs[q][j]=PRIS+p;S.hid[q][j]=false;S.steal
   if(S.phase=='move')afterAction();else{draw();schedule()}}
 function botSteal(){const p=S.cur,L=stealable(p);let best=null,bs=-1;
   L.forEach(([q,j])=>{const n=S.pcs[q].filter(v=>v>=HOME&&v<SWAMP).length*10+(S.pcs[q][j]-HOME);if(n>bs){bs=n;best=[q,j]}});doSteal(...best)}
-function schedule(){clearTimeout(timer);if(S.winner!=null||busy||S.human[S.cur]||!inGame)return;if(S.phase=='firstwait')return;timer=later(()=>{if(canSteal())botSteal();else if(S.phase=='first')firstRoll();else if(S.phase=='roll')roll();else act(botPick())},S.phase=='roll'||S.phase=='first'?650:1100)}
+function schedule(){clearTimeout(timer);if(S.winner!=null||busy||S.human[S.cur]||!inGame)return;if(S.phase=='firstwait')return;timer=later(()=>{if(canSteal())botSteal();else if(S.phase=='first')firstRoll();else if(S.phase=='roll')roll();else{const b=botPick();b.skip?skipMove():act(b)}},S.phase=='roll'||S.phase=='first'?650:1100)}
 function userRoll(){if(paused||busy||S.winner!=null||!S.human[S.cur])return;if(S.phase=='first')return firstRoll();if(S.phase!='roll')return;roll()}
 // who starts: everyone throws one die, highest starts; a tie is thrown again by the tied players
 function firstRoll(){
@@ -694,6 +707,7 @@ function best1(L){ // same target cell reachable several ways: prefer a single d
 $('rollb').onclick=userRoll;
 board.addEventListener('click',e=>{
   if(busy||!S.human[S.cur]||S.winner!=null)return;
+  const jb=e.target.closest('[data-buy]');if(jb&&S.phase=='move'){const a=actions().find(x=>x.buy==+jb.dataset.buy&&x.k==+jb.dataset.bk)||actions().find(x=>x.buy==+jb.dataset.buy);if(a){pick=null;warn='';act(a)}return}
   const el=e.target.closest('[data-rc]');if(!el)return;const rc=el.dataset.rc;
   if(el.dataset.p!=null&&+el.dataset.p!=S.cur&&canSteal()){const q=+el.dataset.p,j=+el.dataset.k,v=S.pcs[q][j];if(v>=HOME&&v<SWAMP){doSteal(q,j);return}}
   if(S.phase!='move')return;
@@ -701,7 +715,9 @@ board.addEventListener('click',e=>{
   if(el.classList.contains('can')){pick=+el.dataset.k===pick?null:+el.dataset.k;warn='';draw();return}
   if(pick!=null){warn='Туда этой фишкой пойти нельзя.';draw()}
 });
-$('buyb').onclick=()=>{if(busy||!S.human[S.cur])return;const a=actions().find(x=>x.buy!=null);if(a)act(a)};
+$('skipb').onclick=()=>{if(busy||!S.human[S.cur]||S.phase!='move'||!canSkip())return;skipMove()};
+$('buyb').onclick=()=>{if(busy||!S.human[S.cur])return;const B=actions().filter(x=>x.buy!=null);if(!B.length)return;
+  if(new Set(B.map(x=>x.buy)).size==1)act(B[0]);else{warn='Выкуп: нажми свою фишку в углу у того, у кого хочешь выкупить.';draw()}};
 document.addEventListener('keydown',e=>{if(e.key=='Escape')closeSheets();if(e.code=='Space'&&inGame&&!document.querySelector('.sheet.open')&&!/SELECT|BUTTON/.test(e.target.tagName)&&!e.target.classList.contains('pc')){e.preventDefault();userRoll()}});
 function newGame(){inGame=true;showGame();clearTimeout(timer);clearTimeout(passT);pick=null;busy=false;anim=null;S=fresh(+$('mode').value);applyColors();log('Новая игра. Кто начнёт: каждый бросает один кубик');draw();schedule()}
 $('new').onclick=()=>{closeSheets();newGame()};$('again').onclick=newGame;
