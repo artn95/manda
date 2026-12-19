@@ -1,8 +1,21 @@
 import SwiftUI
 import WebKit
+import AVFoundation
 
 @main
 struct MandavoshkaApp: App {
+    init() {
+        // game sounds: play alongside other audio, and come back after a call or another app took the audio
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+        try? session.setActive(true)
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { _ in
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
+    }
     var body: some Scene {
         WindowGroup {
             GameView()
@@ -36,6 +49,9 @@ struct GameView: UIViewRepresentable {
         web.scrollView.alwaysBounceHorizontal = false
         web.scrollView.isScrollEnabled = false   // the page itself never scrolls or rubber-bands
         web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.scrollView.minimumZoomScale = 1   // no pinch zoom
+        web.scrollView.maximumZoomScale = 1
+        web.scrollView.pinchGestureRecognizer?.isEnabled = false
         web.backgroundColor = UIColor(red: 0.23, green: 0.15, blue: 0.09, alpha: 1)
         web.uiDelegate = context.coordinator
         if let url = Bundle.main.url(forResource: "index", withExtension: "html") {
