@@ -6,6 +6,8 @@ on:
       - "ios/**"
       - "index.html"
       - ".github/workflows/ios.yml"
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -35,3 +37,10 @@ jobs:
         with:
           name: Mandavoshka-unsigned-ipa
           path: ios/Mandavoshka-unsigned.ipa
+      - name: Publish IPA as a release file
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ipa-latest
+          name: IPA (последняя сборка)
+          prerelease: true
+          files: ios/Mandavoshka-unsigned.ipa
