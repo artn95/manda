@@ -108,7 +108,7 @@ function onText(c, s) {
   } else if (m.room) { // a host announces its table
     const r = m.room, code = String(r.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
     if (!code) return;
-    const info = { code, hum: Math.max(0, Math.min(4, r.hum | 0)), started: !!r.started, end: !!r.end, col: Math.max(0, Math.min(3, r.col | 0)), priv: !!r.priv };
+    const info = { code, hum: Math.max(0, Math.min(4, r.hum | 0)), started: !!r.started, end: !!r.end, col: Math.max(0, Math.min(3, r.col | 0)), priv: !!r.priv, name: String(r.name || '').slice(0, 16), av: String(r.av || '').slice(0, 4) };
     const prev = c.table ? JSON.stringify(c.table) : '';
     c.table = info; c.tableAt = Date.now();
     if (!prev) log('  table', code, 'opened by client', c.id);
