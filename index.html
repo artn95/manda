@@ -416,7 +416,7 @@ function draw(){
   $('status').textContent=S.winner!=null?`Победили ${NAMES[S.winner]}!`:(S.phase=='first'||S.phase=='firstwait'?'Кто начнёт? Бросают ':'Ходят ')+`${NAMES[S.cur]}${S.human[S.cur]?'':' (бот)'}`;
   $('hint').textContent=S.winner!=null?'':!S.human[S.cur]?'Бот думает…':S.phase=='first'?'Брось один кубик: у кого больше, тот начинает.':S.phase=='firstwait'?'':S.phase=='pass'?'Ход переходит дальше.':S.phase=='roll'?'Брось кубики.':(S.voids&&S.voids.some(Boolean)?'Кубик упал на фишку и не играет. ':'')+(warn?warn+' ':'')+(pick==null?'Нажми на свою фишку, которой хочешь ходить.':'Теперь нажми на клетку, куда её поставить.');
   if(S.human[S.cur]&&canSteal())$('hint').textContent='Три куша подряд: можешь забрать любую чужую фишку из дома, нажми на неё. '+$('hint').textContent;
-  if(S.ret&&S.winner==null)$('hint').textContent=`${NAMES[S.cur]} ходят выкупную шестёрку от ${GEN[S.ret.cur]}. `+(S.human[S.cur]?'Нажми фишку, потом клетку.':'');
+  if(S.ret&&S.winner==null)$('hint').textContent=S.phase=='pass'?`${NAMES[S.cur]}: выкупной шестёркой ходить некуда, выкуп получился бесплатным.`:`${NAMES[S.cur]} ходят выкупную шестёрку от ${GEN[S.ret.cur]}. `+(S.human[S.cur]?'Нажми фишку, потом клетку.':'');
   saveGame();
   $('log').innerHTML=S.log.map(t=>`<li>${t}</li>`).join('');
   $('win').style.display=S.winner!=null?'grid':'none';
@@ -545,8 +545,10 @@ function afterAction(){
   if(S.winner!=null){draw();return}
   const a=actions();
   if(!a.length&&S.ret){ // the gift 6 is done (or can't be played): back to the buyer's turn
-    if(S.dice.length==1&&!S.used[0])log(`${NAMES[S.cur]}: выкупной шестёркой ходить некуда`);
-    const r=S.ret;S.ret=null;S.cur=r.cur;S.again=false;S.dice=[];S.used=[];S.voids=[];S.dpos=[];pick=null;S.phase='pass';return endTurn()}
+    const fin=()=>{if(!S.ret)return;const r=S.ret;S.ret=null;S.cur=r.cur;S.again=false;S.dice=[];S.used=[];S.voids=[];S.dpos=[];pick=null;S.phase='pass';endTurn()};
+    if(S.dice.length==1&&!S.used[0]){ // nothing to do with the 6: say so and pause, the buy-back was free
+      log(`${NAMES[S.cur]}: выкупной шестёркой ходить некуда — выкуп бесплатный`);S.phase='pass';draw();clearTimeout(passT);passT=later(fin,2600);return}
+    return fin()}
   if(!a.length){
     const left=S.dice.some((d,i)=>!S.used[i]);
     if(left)log(`${NAMES[S.cur]}: хода нет`);
