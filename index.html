@@ -448,7 +448,7 @@ function draw(){
   $('win').style.display=S.winner!=null?'grid':'none';
   if(S.winner!=null)$('wint').textContent=`Победили ${NAMES[S.winner]}!`;
   if(NET&&NET.role=='host')netSync(wasThrown);
-  if(NET&&inGame&&(NET.stale||NET.down))$('hint').textContent=NET.role=='host'?'Нет связи с сервером, переподключаемся…':'Связь с хозяином прервалась, ждём…';
+  if(NET&&inGame&&(NET.stale||NET.down))$('hint').textContent=NET.role=='host'?'Нет связи с сервером, переподключаемся…':'Связь с админом прервалась, ждём…';
   if(NET){$('again').hidden=isGuest();$('new').hidden=isGuest();$('pauseb').hidden=isGuest()}else{$('again').hidden=false;$('new').hidden=false;$('pauseb').hidden=false}
   board.style.transform=NET&&NET.seat!=2?`rotate(${{1:-90,0:180,3:90}[NET.seat]}deg)`:'';
 }
@@ -797,6 +797,41 @@ function mqttConnect(onMsg,onUp,onDown){
       setTimeout(open,2000);if(was)onDown&&onDown('lost')}; // dropped (bad network): keep reconnecting to the same broker
     w.onerror=()=>{}}
   open();return api}
+// own game server (relay): plain JSON over WebSocket; tried first, public MQTT brokers are the fallback
+const RELAY_DEFAULT='';
+const RELAYS=(()=>{const m=location.search.match(/relay=([^&]+)/);if(m)return [decodeURIComponent(m[1])];let l='';try{l=localStorage.getItem('manda-relay')||''}catch(_){}return [l,RELAY_DEFAULT].filter(Boolean)})();
+let relayLive=null;
+function netLog(s){try{relayLive&&relayLive.log(s)}catch(_){}}
+window.addEventListener('error',e=>netLog('JS error: '+(e.message||'')+' @'+(e.lineno||'')));
+function relayConnect(url,onMsg,onUp,onDown,onFail){
+  let ws=null,up=false,dead=false,everUp=false,ping=null,last=0,watch=null;const subs=[];
+  const raw=s=>{try{if(ws&&ws.readyState==1)ws.send(s)}catch(_){}};
+  const api={kind:'relay',
+    sub(t){subs.push(t);if(up)raw(JSON.stringify({s:t}))},
+    pub(t,obj){raw(JSON.stringify({p:t,d:obj}))},
+    log(s){raw(JSON.stringify({log:String(s)}))},
+    close(){dead=true;clearInterval(ping);clearInterval(watch);if(relayLive===api)relayLive=null;try{ws&&ws.close()}catch(_){}}};
+  function open(){if(dead)return;let w;try{w=new WebSocket(url)}catch(e){onFail&&onFail();return}
+    ws=w;let ok=false;const to=setTimeout(()=>{if(!ok){try{w.close()}catch(_){}}},5000);
+    w.onmessage=e=>{last=Date.now();const s=e.data;if(s==='q')return;let m;try{m=JSON.parse(s)}catch(_){return}
+      if(m.ok){ok=true;clearTimeout(to);up=true;everUp=true;relayLive=api;subs.forEach(t=>raw(JSON.stringify({s:t})));
+        clearInterval(ping);ping=setInterval(()=>raw('p'),5000);clearInterval(watch);
+        watch=setInterval(()=>{if(up&&Date.now()-last>16000){try{w.close()}catch(_){}}},4000); // silent socket: reconnect
+        api.log('connected '+navigator.userAgent.slice(0,120));onUp&&onUp()}
+      else if(m.t){try{onMsg(m.t,m.d)}catch(err){api.log('onMsg error: '+err.message)}}};
+    w.onclose=()=>{clearTimeout(to);clearInterval(ping);clearInterval(watch);const was=up;up=false;if(dead)return;
+      if(!everUp){onFail&&onFail();return}
+      setTimeout(open,1500);if(was)onDown&&onDown('lost')};
+    w.onerror=()=>{}}
+  open();return api}
+function netConnect(onMsg,onUp,onDown){ // relay first; if it never answers, the public brokers
+  let cur=null,dead=false,ri=0;const subs=[];
+  const api={sub(t){subs.push(t);cur&&cur.sub(t)},pub(t,o){cur&&cur.pub(t,o)},close(){dead=true;cur&&cur.close()}};
+  function next(){if(dead)return;
+    if(ri<RELAYS.length){cur=relayConnect(RELAYS[ri++],onMsg,onUp,onDown,()=>{cur&&cur.close();next()});}
+    else cur=mqttConnect(onMsg,onUp,onDown);
+    subs.forEach(t=>cur.sub(t))}
+  next();return api}
 const TOP=code=>'mandavoshka/v1/'+code;
 function netSend(m){if(NET&&NET.mq&&NET.role=='guest')NET.mq.pub(TOP(NET.code)+'/h',{...m,id:NET.id})}
 let syncLast=0,syncTh=false,syncTimer=null;
@@ -810,9 +845,9 @@ function netSync(th,force){if(!NET||NET.role!='host'||!NET.mq)return;syncTh=sync
 function lobbyShow(){$('menu').hidden=true;$('game').hidden=true;$('lobby').hidden=false;lobbyDraw()}
 function lobbyDraw(){if(!NET)return;const host=NET.role=='host';
   $('lobcode').textContent=NET.code||'';
-  $('lobnote').textContent=host?(NET.ready?'Скажи друзьям этот код: они вводят его в меню, в «Онлайн с друзьями». Пустые места займут боты.':'Создаём комнату…'):(NET.ready?'Ты в комнате. Ждём, пока хозяин начнёт игру.':'Подключаемся…');
+  $('lobnote').textContent=host?(NET.ready?'Скажи друзьям этот код: они вводят его в меню, в «Онлайн с друзьями». Пустые места займут боты.':'Создаём комнату…'):(NET.ready?'Ты в комнате. Ждём, пока админ начнёт игру.':'Подключаемся…');
   const seats=NET.seats||{2:'host'};
-  $('lobpl').innerHTML=SEATS.map(q=>{const col=PAL[(NET.colors||[0,1,2,3])[q]];const who=seats[q]?(q==NET.seat?'ты':(q==2?'хозяин':'друг')):'бот';
+  $('lobpl').innerHTML=SEATS.map(q=>{const col=PAL[(NET.colors||[0,1,2,3])[q]];const who=seats[q]?(q==NET.seat?'ты':(q==2?'админ':'друг')):'бот';
     return `<div class="pl2"><span class="dot" style="background:${col.c}"></span><b>${col.n}</b><span style="margin-left:auto;color:var(--mut)">${who}</span></div>`}).join('');
   $('lobstart').hidden=!(host&&NET.ready)}
 function netColors(){const mine=+$('color').value,rest=[0,1,2,3].filter(x=>x!=mine);return [rest[0],rest[1],mine,rest[2]]}
@@ -821,7 +856,7 @@ function netClose(msg){const n=NET;NET=null;if(n&&n.mq){try{if(n.role=='guest')n
   clearTimeout(n&&n.joinT);board.style.transform='';if(msg)alertBox(msg)}
 function hostRoom(){netClose();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<5;i++)code+=A[Math.floor(Math.random()*A.length)];
   NET={role:'host',code,seat:2,clients:{},seats:{2:'host'},colors:netColors(),ready:false};lobbyShow();const me=NET;
-  me.mq=mqttConnect((t,m)=>{if(NET!==me)return;hostIn(m)},()=>{if(NET!==me)return;me.down=false;me.ready=true;if(inGame){draw();netSync(false,true)}else{lobbyDraw();netLobby()}},
+  me.mq=netConnect((t,m)=>{if(NET!==me)return;hostIn(m)},()=>{if(NET!==me)return;me.down=false;me.ready=true;if(inGame){draw();netSync(false,true)}else{lobbyDraw();netLobby()}},
     why=>{if(NET!==me)return;if(why=='nobroker'){if(inGame){me.down=true;draw()}else netClose('Нет связи с сервером. Проверь интернет.')}else{me.down=true;if(inGame)draw()}});
   me.mq.sub(TOP(code)+'/h')}
 function hostIn(m){if(!m||!m.id)return;const C=NET.clients;let c=C[m.id];
@@ -838,22 +873,22 @@ function hostIn(m){if(!m||!m.id)return;const C=NET.clients;let c=C[m.id];
 setInterval(()=>{if(NET&&NET.role=='guest'&&NET.ready){const quiet=inGame&&Date.now()-(NET.lastS||0)>5000;netSend({t:'ping',need:(!inGame&&NET.started)||quiet});
     const st=inGame&&Date.now()-(NET.lastS||0)>8000;if(st!=!!NET.stale){NET.stale=st;if(inGame)draw()}}
   if(NET&&NET.role=='host'&&inGame&&S&&Date.now()-syncLast>3000)netSync(false,true); // resend everything now and then
-  if(NET&&NET.role=='host'&&inGame&&S)Object.values(NET.clients).forEach(c=>{if(!c.away&&Date.now()-c.seen>9000){c.away=true;S.human[c.seat]=false;log(`${NAMES[c.seat]}: друг пропал со связи, пока за него играет бот`);draw();schedule()}})},2000);
+  if(NET&&NET.role=='host'&&inGame&&S)Object.values(NET.clients).forEach(c=>{if(!c.away&&Date.now()-c.seen>9000){c.away=true;netLog('host: seat '+c.seat+' silent 9s -> bot');S.human[c.seat]=false;log(`${NAMES[c.seat]}: друг пропал со связи, пока за него играет бот`);draw();schedule()}})},2000);
 function netLobby(){if(NET&&NET.mq)NET.mq.pub(TOP(NET.code)+'/g',{t:'lobby',seats:NET.seats,colors:NET.colors,started:inGame})}
 function joinRoom(code){code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4){$('netmsg').textContent='Введи код комнаты из 5 знаков.';$('netmsg').hidden=false;return}
   netClose();const id='g'+Math.random().toString(36).slice(2,10);NET={role:'guest',code,id,seat:null,ready:false};lobbyShow();const me=NET;
   const ask=()=>{if(NET===me&&!me.ready)me.mq.pub(TOP(code)+'/h',{t:'join',id})};
-  me.mq=mqttConnect((t,m)=>{if(NET!==me)return;if(m.to&&m.to!==id)return;guestMsg(m)},()=>{if(NET!==me)return;ask();clearTimeout(me.joinT);let n=0;me.joinT=setInterval(()=>{if(NET!==me||me.ready){clearInterval(me.joinT);return}if(++n>=5){clearInterval(me.joinT);netClose('Комната с таким кодом не найдена. Проверь код: хозяин должен держать комнату открытой.')}else ask()},2000)},
+  me.mq=netConnect((t,m)=>{if(NET!==me)return;if(m.to&&m.to!==id)return;guestMsg(m)},()=>{if(NET!==me)return;ask();clearTimeout(me.joinT);let n=0;me.joinT=setInterval(()=>{if(NET!==me||me.ready){clearInterval(me.joinT);return}if(++n>=5){clearInterval(me.joinT);netClose('Комната с таким кодом не найдена. Проверь код: админ должен держать комнату открытой.')}else ask()},2000)},
     why=>{if(NET!==me)return;if(why=='nobroker')netClose('Нет связи с сервером. Проверь интернет.')});
   me.mq.sub(TOP(code)+'/g')}
 function guestMsg(m){if(!NET)return;
   if(m.t=='hello'){NET.seat=m.seat;NET.ready=true;lobbyDraw()}
   else if(m.t=='full')netClose('В комнате нет мест или игра уже идёт.');
   else if(m.t=='lobby'){if(NET.seat==null)return;NET.seats=m.seats;NET.colors=m.colors;NET.started=m.started;lobbyDraw()}
-  else if(m.t=='s'){NET.lastS=Date.now();if(NET.stale){NET.stale=false}const first=!inGame;S=m.S;applyColors();anim=null;busy=!!m.busy;if(m.th)thrown=true;
+  else if(m.t=='s'){try{NET.lastS=Date.now();if(NET.stale){NET.stale=false}const first=!inGame;S=m.S;applyColors();anim=null;busy=!!m.busy;if(m.th)thrown=true;
     if(first){inGame=true;$('lobby').hidden=true;showGame()}
     if(!LT())pick=null;draw();
-    (m.snd||[]).forEach(x=>{if(x[0]=='k')knock(x[1],x[2]);else if(x[0]=='c')chop()})}
+    (m.snd||[]).forEach(x=>{if(x[0]=='k')knock(x[1],x[2]);else if(x[0]=='c')chop()});if(first)netLog('guest: game started, seat '+NET.seat)}catch(err){netLog('guest state error: '+err.message+' '+(err.stack||'').slice(0,300))}}
 }
 function hostMsg(c,m){if(!NET||NET.role!='host'||!inGame||!S||S.winner!=null)return;if(S.cur!=c.seat||busy||paused)return;
   if(m.t=='roll'){if(S.phase=='first')firstRoll();else if(S.phase=='roll')roll()}
@@ -863,7 +898,7 @@ function hostMsg(c,m){if(!NET||NET.role!='host'||!inGame||!S||S.winner!=null)ret
   else if(m.t=='skip'){if(S.phase=='move'&&canSkip())skipMove()}
 }
 function hostStart(){if(!NET||NET.role!='host')return;inGame=true;$('lobby').hidden=true;showGame();clearTimeout(timer);clearTimeout(passT);pick=null;busy=false;anim=null;
-  S=fresh(0);S.colors=NET.colors;S.human=[0,1,2,3].map(q=>!!NET.seats[q]);applyColors();log('Онлайн-игра. Кто начнёт: каждый бросает один кубик');draw();schedule()}
+  S=fresh(0);S.colors=NET.colors;S.human=[0,1,2,3].map(q=>!!NET.seats[q]);applyColors();log('Онлайн-игра. Кто начнёт: каждый бросает один кубик');draw();schedule();netLog('host: game started, seats '+JSON.stringify(NET.seats))}
 $('hostb').onclick=hostRoom;$('joinb').onclick=()=>joinRoom($('codein').value);
 $('codein').addEventListener('keydown',e=>{if(e.key=='Enter')joinRoom($('codein').value)});
 $('lobstart').onclick=hostStart;$('lobcancel').onclick=()=>{netClose();showMenu()};
