@@ -448,6 +448,7 @@ function draw(){
   $('win').style.display=S.winner!=null?'grid':'none';
   if(S.winner!=null)$('wint').textContent=`Победили ${NAMES[S.winner]}!`;
   if(NET&&NET.role=='host')netSync(wasThrown);
+  if(NET&&inGame&&(NET.stale||NET.down))$('hint').textContent=NET.role=='host'?'Нет связи с сервером, переподключаемся…':'Связь с хозяином прервалась, ждём…';
   if(NET){$('again').hidden=isGuest();$('new').hidden=isGuest();$('pauseb').hidden=isGuest()}else{$('again').hidden=false;$('new').hidden=false;$('pauseb').hidden=false}
   board.style.transform=NET&&NET.seat!=2?`rotate(${{1:-90,0:180,3:90}[NET.seat]}deg)`:'';
 }
@@ -767,9 +768,9 @@ const packA=a=>({k:a.k,di:a.di,to:a.to,hide:!!a.hide,jump:!!a.jump,back:!!a.back
 const sameA=(x,a)=>x.k==a.k&&x.di==a.di&&x.to==a.to&&!!x.hide==a.hide&&!!x.jump==a.jump&&!!x.back==a.back&&(x.buy==null?null:x.buy)==a.buy;
 const SEATS=[2,1,0,3]; // host sits at the bottom, friends join in turn order
 // transport: a tiny MQTT client over a secure WebSocket to a free public broker; works on any network (no direct phone-to-phone link)
-const BROKERS=(()=>{const m=location.search.match(/mqtt=([^&]+)/);return m?[decodeURIComponent(m[1])]:['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt']})();
+const BROKERS=(()=>{const m=location.search.match(/mqtt=([^&]+)/);return m?[decodeURIComponent(m[1])]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt']})();
 function mqttConnect(onMsg,onUp,onDown){
-  const enc=new TextEncoder(),dec=new TextDecoder();let ws=null,buf=new Uint8Array(0),pid=1,ping=null,bi=0,up=false,dead=false;const subs=[];
+  const enc=new TextEncoder(),dec=new TextDecoder();let ws=null,buf=new Uint8Array(0),pid=1,ping=null,bi=0,up=false,dead=false,everUp=false;const subs=[];
   const str=t=>{const b=enc.encode(t);return [b.length>>8,b.length&255,...b]};
   const len=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d)}while(n>0);return o};
   const pkt=(h,body)=>{const a=new Uint8Array([h,...len(body.length)]);const r=new Uint8Array(a.length+body.length);r.set(a);r.set(body,a.length);return r};
@@ -782,27 +783,30 @@ function mqttConnect(onMsg,onUp,onDown){
   function open(){if(dead)return;if(bi>=BROKERS.length){onDown&&onDown('nobroker');return}
     let w;try{w=new WebSocket(BROKERS[bi],'mqtt')}catch(e){bi++;return open()}
     ws=w;w.binaryType='arraybuffer';let ok=false;const to=setTimeout(()=>{if(!ok){try{w.close()}catch(_){}}},6000);
-    w.onopen=()=>{const id='md'+Math.random().toString(36).slice(2,12);
+    w.onopen=()=>{buf=new Uint8Array(0);const id='md'+Math.random().toString(36).slice(2,12);
       const vh=[...str('MQTT'),4,2,0,60];raw(pkt(0x10,new Uint8Array([...vh,...str(id)])))};
     w.onmessage=e=>{const d=new Uint8Array(e.data);const nb=new Uint8Array(buf.length+d.length);nb.set(buf);nb.set(d,buf.length);buf=nb;
       for(;;){if(buf.length<2)break;let m=1,v=0,i=1,c;do{if(i>=buf.length)return;c=buf[i++];v+=(c&127)*m;m*=128}while(c&128);
         if(buf.length<i+v)break;const type=buf[0]>>4,flags=buf[0]&15,body=buf.slice(i,i+v);buf=buf.slice(i+v);
-        if(type==2){ok=true;clearTimeout(to);up=true;subs.forEach(t=>raw(pkt(0x82,new Uint8Array([0,(pid++)&255||1,...str(t),0]))));
+        if(type==2){ok=true;clearTimeout(to);up=true;everUp=true;subs.forEach(t=>raw(pkt(0x82,new Uint8Array([0,(pid++)&255||1,...str(t),0]))));
           clearInterval(ping);ping=setInterval(()=>raw(new Uint8Array([0xC0,0])),25000);onUp&&onUp()}
         else if(type==3){const tl=(body[0]<<8)|body[1];const topic=dec.decode(body.slice(2,2+tl));let off=2+tl;if((flags>>1)&3)off+=2;
           try{onMsg(topic,JSON.parse(dec.decode(body.slice(off))))}catch(_){}}}};
     w.onclose=()=>{clearTimeout(to);clearInterval(ping);const was=up;up=false;if(dead)return;
-      if(!ok){bi++;open();return} // this broker didn't answer: try the next one
-      setTimeout(open,1500);if(was)onDown&&onDown('lost')}; // dropped: reconnect to the same broker
+      if(!ok&&!everUp){bi++;open();return} // this broker never answered: try the next one
+      setTimeout(open,2000);if(was)onDown&&onDown('lost')}; // dropped (bad network): keep reconnecting to the same broker
     w.onerror=()=>{}}
   open();return api}
 const TOP=code=>'mandavoshka/v1/'+code;
 function netSend(m){if(NET&&NET.mq&&NET.role=='guest')NET.mq.pub(TOP(NET.code)+'/h',{...m,id:NET.id})}
 let syncLast=0,syncTh=false,syncTimer=null;
-function netSync(th){if(!NET||NET.role!='host'||!NET.mq)return;syncTh=syncTh||!!th; // at most ~12 updates a second
-  const go=()=>{syncTimer=null;if(!NET||!NET.mq)return;syncLast=Date.now();const snap=JSON.parse(JSON.stringify(S));snap.log=snap.log.slice(0,25);
-    NET.mq.pub(TOP(NET.code)+'/g',{t:'s',S:snap,anim,th:syncTh,busy,snd:sndQ.splice(0)});syncTh=false};
-  const wait=80-(Date.now()-syncLast);if(wait<=0&&!syncTimer)go();else if(!syncTimer)syncTimer=setTimeout(go,Math.max(wait,0))}
+// small messages, at most 4 a second, no animation frames: public servers throttle chatty clients
+function netSync(th,force){if(!NET||NET.role!='host'||!NET.mq)return;syncTh=syncTh||!!th;
+  if(anim&&!force)return; // a piece is still walking: send when it lands
+  const go=()=>{syncTimer=null;if(!NET||!NET.mq||!S)return;syncLast=Date.now();const snap={...S,log:S.log.slice(0,6)};
+    const snd=sndQ.splice(0).slice(-2);NET.mq.pub(TOP(NET.code)+'/g',{t:'s',S:snap,th:syncTh,busy:busy&&!anim?busy:false,snd});syncTh=false};
+  if(force){clearTimeout(syncTimer);go();return}
+  const wait=250-(Date.now()-syncLast);if(wait<=0&&!syncTimer)go();else if(!syncTimer)syncTimer=setTimeout(go,Math.max(wait,0))}
 function lobbyShow(){$('menu').hidden=true;$('game').hidden=true;$('lobby').hidden=false;lobbyDraw()}
 function lobbyDraw(){if(!NET)return;const host=NET.role=='host';
   $('lobcode').textContent=NET.code||'';
@@ -817,8 +821,8 @@ function netClose(msg){const n=NET;NET=null;if(n&&n.mq){try{if(n.role=='guest')n
   clearTimeout(n&&n.joinT);board.style.transform='';if(msg)alertBox(msg)}
 function hostRoom(){netClose();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<5;i++)code+=A[Math.floor(Math.random()*A.length)];
   NET={role:'host',code,seat:2,clients:{},seats:{2:'host'},colors:netColors(),ready:false};lobbyShow();const me=NET;
-  me.mq=mqttConnect((t,m)=>{if(NET!==me)return;hostIn(m)},()=>{if(NET!==me)return;me.mq.sub(TOP(code)+'/h');me.ready=true;lobbyDraw();netLobby()},
-    why=>{if(NET!==me)return;if(why=='nobroker')netClose('Нет связи с сервером. Проверь интернет.')});
+  me.mq=mqttConnect((t,m)=>{if(NET!==me)return;hostIn(m)},()=>{if(NET!==me)return;me.down=false;me.ready=true;if(inGame){draw();netSync(false,true)}else{lobbyDraw();netLobby()}},
+    why=>{if(NET!==me)return;if(why=='nobroker'){if(inGame){me.down=true;draw()}else netClose('Нет связи с сервером. Проверь интернет.')}else{me.down=true;if(inGame)draw()}});
   me.mq.sub(TOP(code)+'/h')}
 function hostIn(m){if(!m||!m.id)return;const C=NET.clients;let c=C[m.id];
   if(m.t=='join'){if(c){NET.mq.pub(TOP(NET.code)+'/g',{t:'hello',to:m.id,seat:c.seat});netLobby();return}
@@ -828,10 +832,12 @@ function hostIn(m){if(!m||!m.id)return;const C=NET.clients;let c=C[m.id];
   if(!c)return;c.seen=Date.now();
   if(m.t=='bye'){delete C[m.id];delete NET.seats[c.seat];if(inGame&&S){S.human[c.seat]=false;log(`${NAMES[c.seat]}: друг вышел, дальше играет бот`);draw();schedule()}else{netLobby();lobbyDraw()}return}
   if(c.away&&inGame&&S){c.away=false;S.human[c.seat]=true;log(`${NAMES[c.seat]}: друг вернулся`);draw()}
-  if(m.t=='ping'){if(inGame&&m.need)netSync(false);return}
+  if(m.t=='ping'){if(inGame&&m.need)netSync(false,true);return}
   hostMsg(c,m)}
 // heartbeat: a friend whose phone goes quiet is played by a bot until it comes back
-setInterval(()=>{if(NET&&NET.role=='guest'&&NET.ready)netSend({t:'ping',need:!inGame&&NET.started});
+setInterval(()=>{if(NET&&NET.role=='guest'&&NET.ready){const quiet=inGame&&Date.now()-(NET.lastS||0)>5000;netSend({t:'ping',need:(!inGame&&NET.started)||quiet});
+    const st=inGame&&Date.now()-(NET.lastS||0)>8000;if(st!=!!NET.stale){NET.stale=st;if(inGame)draw()}}
+  if(NET&&NET.role=='host'&&inGame&&S&&Date.now()-syncLast>3000)netSync(false,true); // resend everything now and then
   if(NET&&NET.role=='host'&&inGame&&S)Object.values(NET.clients).forEach(c=>{if(!c.away&&Date.now()-c.seen>9000){c.away=true;S.human[c.seat]=false;log(`${NAMES[c.seat]}: друг пропал со связи, пока за него играет бот`);draw();schedule()}})},2000);
 function netLobby(){if(NET&&NET.mq)NET.mq.pub(TOP(NET.code)+'/g',{t:'lobby',seats:NET.seats,colors:NET.colors,started:inGame})}
 function joinRoom(code){code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4){$('netmsg').textContent='Введи код комнаты из 5 знаков.';$('netmsg').hidden=false;return}
@@ -844,7 +850,7 @@ function guestMsg(m){if(!NET)return;
   if(m.t=='hello'){NET.seat=m.seat;NET.ready=true;lobbyDraw()}
   else if(m.t=='full')netClose('В комнате нет мест или игра уже идёт.');
   else if(m.t=='lobby'){if(NET.seat==null)return;NET.seats=m.seats;NET.colors=m.colors;NET.started=m.started;lobbyDraw()}
-  else if(m.t=='s'){const first=!inGame;S=m.S;applyColors();anim=m.anim;busy=!!m.busy;if(m.th)thrown=true;
+  else if(m.t=='s'){NET.lastS=Date.now();if(NET.stale){NET.stale=false}const first=!inGame;S=m.S;applyColors();anim=null;busy=!!m.busy;if(m.th)thrown=true;
     if(first){inGame=true;$('lobby').hidden=true;showGame()}
     if(!LT())pick=null;draw();
     (m.snd||[]).forEach(x=>{if(x[0]=='k')knock(x[1],x[2]);else if(x[0]=='c')chop()})}
