@@ -39,13 +39,14 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-
 .ib:hover{background:#ffffff24}
 .ib svg{width:24px;height:24px}
 .ib.info{font:italic 700 24px/1 Georgia,"Times New Roman",serif}
+#chatb{font-size:20px}
 .ctrl{width:min(100%,calc(100dvh - 250px));min-width:min(100%,330px);margin:4px auto 0;background:linear-gradient(#5a3518,#43260f);border:2px solid #7a4d27;border-radius:18px;padding:12px 14px;box-shadow:inset 0 1px 0 #fff2,0 10px 24px #0007;display:grid;grid-template-columns:auto 1fr auto;gap:8px 14px;align-items:center}
 .ctrl .dice{margin:0;gap:10px}
 .ctrl .die{width:50px;height:50px;padding:6px}
 .ctrl .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .ctrl .txt{grid-column:1/-1;min-height:3em}
 #status{font:400 19px/1.2 "Russo One",sans-serif}
-#rollb{background:linear-gradient(#f3d9a8,#d9b071);box-shadow:0 4px 0 #8a5a2b,0 6px 12px #0006;font-size:18px;padding:0 22px;min-height:50px}
+#rollb{background:linear-gradient(#f3d9a8,#d9b071);box-shadow:0 4px 0 #8a5a2b,0 6px 12px #0006;font-size:18px;padding:0 18px;min-height:50px}
 #rollb:active{translate:0 2px;box-shadow:0 2px 0 #8a5a2b}
 /* menu */
 #menu{display:grid;place-items:center;padding:20px 14px;background:radial-gradient(ellipse at 50% 0%,#7a4a2a,transparent 70%)}
@@ -90,6 +91,17 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-
 #rules .card{top:14px;right:12px;width:min(calc(100% - 24px),560px);transform-origin:top right;animation:pop .22s ease-out}
 #settings .card{bottom:16px;left:50%;translate:-50% 0;width:min(calc(100% - 24px),440px);transform-origin:bottom center;animation:pop .22s ease-out}
 @keyframes pop{from{transform:scale(.3);opacity:0}}
+#chat .card{bottom:16px;left:50%;translate:-50% 0;width:min(calc(100% - 24px),440px);transform-origin:bottom center;animation:pop .22s ease-out}
+.emj{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:12px}
+.emj button{font-size:30px;min-height:50px;padding:0;background:#ffffff10;box-shadow:none;border-radius:12px}
+.phr{display:flex;flex-wrap:wrap;gap:6px}
+.phr button{font:400 15px Rubik,sans-serif;min-height:38px;padding:4px 12px;background:#ffffff14;color:var(--ink);box-shadow:none;border-radius:19px}
+#bubbles{position:fixed;inset:0;pointer-events:none;z-index:15}
+.bub{position:absolute;translate:-50% -50%;max-width:170px;background:#fff8ea;color:#2a140a;font:600 16px/1.2 Rubik,sans-serif;padding:8px 12px;border-radius:16px;box-shadow:0 6px 18px #0008;text-align:center;animation:bubin .25s ease-out,bubout .4s ease-in 2.8s forwards}
+.bub.e{font-size:44px;background:none;box-shadow:none;padding:0;filter:drop-shadow(0 4px 8px #0008)}
+.bub .who{display:block;width:12px;height:12px;border-radius:50%;margin:0 auto 4px;box-shadow:0 0 0 2px #fff8}
+.bub.e .who{display:none}
+@keyframes bubin{from{transform:scale(.3);opacity:0}}@keyframes bubout{to{opacity:0;transform:translateY(-14px)}}
 @media(prefers-reduced-motion:reduce){.sheet .card{animation:none}}
 .card .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .card h2{font:400 24px/1.1 "Russo One",sans-serif;margin:0}
@@ -234,7 +246,7 @@ details li{margin:4px 0}
 <button class="big alt" id="lobcancel">Выйти</button>
 </div></div>
 <div id="game" hidden>
-<div class="top"><button class="ib" id="homeb" aria-label="Главное меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5.5 9.5V20h13V9.5"/></svg></button><button class="ib" id="pauseb" aria-label="Пауза"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button><span class="ttl">Мандавошка</span><span class="turnchip" id="turnchip"></span><button class="ib info" id="rulesb" aria-label="Правила">i</button></div>
+<div class="top"><button class="ib" id="homeb" aria-label="Главное меню"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5.5 9.5V20h13V9.5"/></svg></button><button class="ib" id="pauseb" aria-label="Пауза"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg></button><span class="ttl">Мандавошка</span><span class="turnchip" id="turnchip"></span><button class="ib" id="chatb" aria-label="Эмодзи и фразы">💬</button><button class="ib info" id="rulesb" aria-label="Правила">i</button></div>
 <div id="board"></div>
 <div class="ctrl">
 <div class="dice"><button class="die" id="d0" aria-label="Кубик 1"></button><button class="die" id="d1" aria-label="Кубик 2"></button><span id="extra"></span></div>
@@ -246,6 +258,11 @@ details li{margin:4px 0}
 <select id="color" hidden><option value="2">Синие</option><option value="0">Махагон</option><option value="1">Вишнёвые</option><option value="3">Ореховые</option></select>
 <select id="mode" hidden><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option><option value="0"></option></select>
 <div id="pauseov"><div class="card sheetcard" role="dialog" aria-label="Пауза" style="background:linear-gradient(#4d2e15,#3a2210);border:2px solid #7a4d27;border-radius:22px;padding:22px"><h2 style="font:400 30px/1.1 'Russo One',sans-serif;margin:0 0 6px">Пауза</h2><p class="sub" style="margin:0">Игра остановлена, боты ждут.</p><button class="big" id="resumeb">Продолжить игру</button><button class="big alt" id="pmenub">Главное меню</button></div></div>
+<div class="sheet" id="chat"><div class="card" role="dialog" aria-label="Эмодзи и фразы">
+<div class="hd"><h2>Сказать</h2><button class="ib" data-close aria-label="Закрыть">✕</button></div>
+<div class="emj" id="emj"></div><div class="phr" id="phr"></div>
+</div></div>
+<div id="bubbles"></div>
 <div class="sheet" id="settings"><div class="card" role="dialog" aria-label="Настройки">
 <div class="hd"><h2>Настройки</h2><button class="ib" data-close aria-label="Закрыть">✕</button></div>
 <div id="toggles" class="toggles">
@@ -471,7 +488,7 @@ function draw(){
     d.classList.toggle('used',!!S.used[i]);d.classList.toggle('void',!!(S.voids&&S.voids[i]));d.style.borderColor=COLORS[S.cur]});
   $('extra').textContent=S.dice.length>2?`+ бонус: ${S.dice.slice(2).map((d,i)=>S.used[i+2]?'✓':d).join(', ')}`:'';
   const hum=LT()&&S.winner==null;
-  $('rollb').hidden=!(hum&&(S.phase=='roll'||S.phase=='first'));$('rollb').textContent=S.phase=='first'?'Бросить один':'Бросить';
+  $('rollb').hidden=!(hum&&(S.phase=='roll'||S.phase=='first'));$('rollb').textContent='Бросить';
   $('buyb').hidden=!(hum&&S.phase=='move'&&actions().some(a=>a.buy!=null));
   $('skipb').hidden=!(hum&&S.phase=='move'&&!busy&&canSkip());
   $('turnchip').innerHTML=S.winner!=null?'':`<span class="dot" style="background:${COLORS[S.cur]}"></span>${NAMES[S.cur]}${S.human[S.cur]?(NET&&S.cur==NET.seat?' · ты':''):' · бот'}`;
@@ -658,7 +675,7 @@ async function act(a,hold){
     anim=null;if(v==YARD||v==SWAMP||v==SW1)knock(.6);S.pcs[p][a.k]=a.to;S.hid[p][a.k]=!!a.hide;if(a.hide)log(`${NAMES[p]}: фишка ${a.k+1} спряталась в домик`);
     if(v==SWAMP)log(`${NAMES[p]}: фишка ${a.k+1} подтянута из болота на клетку рядом`);
     if(v==SW1)log(`${NAMES[p]}: фишка ${a.k+1} выбралась из болота и вернулась в мандалу`);
-    if(a.cap.length)chop();
+    if(a.cap.length){chop();botBanter(p,a.cap)}
     a.cap.forEach(([q,j])=>{S.pcs[q][j]=PRIS+p;S.hid[q][j]=false;log(`${NAMES[p]} срубили фишку ${GEN[q]} ${j+1}: перекидка`);S.again=true});
     if(a.to>=HOME&&a.to<SWAMP)log(`${NAMES[p]}: фишка ${a.k+1} дома`);
   }
@@ -910,6 +927,7 @@ function hostIn(m){if(!m||!m.id)return;const C=NET.clients;let c=C[m.id];
   if(m.t=='bye'){delete C[m.id];delete NET.seats[c.seat];if(inGame&&S){S.human[c.seat]=false;log(`${NAMES[c.seat]}: друг вышел, дальше играет бот`);draw();schedule()}else{netLobby();lobbyDraw()}return}
   if(c.away&&inGame&&S){c.away=false;S.human[c.seat]=true;log(`${NAMES[c.seat]}: друг вернулся`);draw()}
   if(m.t=='ping'){if(inGame&&m.need)netSync(false,true);return}
+  if(m.t=='say'){if(inGame)sayAt(c.seat,m.x);return}
   hostMsg(c,m)}
 // heartbeat: a friend whose phone goes quiet is played by a bot until it comes back
 setInterval(()=>{if(NET&&NET.watch){const st=inGame&&Date.now()-(NET.lastS||0)>8000;if(st!=!!NET.stale){NET.stale=st;if(inGame)draw()}}
@@ -947,6 +965,7 @@ function tablesDraw(list){const box=$('tables');if(!box)return;
     const btn=t.started?(t.priv?`<button class="tbtn alt" disabled>Приватный</button>`:`<button class="tbtn alt" data-watch="${t.code}">Наблюдать</button>`):free>0?`<button class="tbtn" data-join="${t.code}"${t.priv?' data-priv="1"':''}>Сесть</button>`:`<button class="tbtn alt" disabled>Полный</button>`;
     return `<div class="trow"><span class="dot" style="background:${col.c}"></span><span class="tinfo"><b>${t.priv?'🔒 ':''}Стол ${t.code}</b><small>${st}${w}</small></span>${btn}</div>`}).join('')}
 function guestMsg(m){if(!NET)return;
+  if(m.t=='say'){if(inGame&&m.seat!==NET.seat)showBubble(m.seat,m.x);return}
   if(NET.watch&&m.t!='s')return;
   if(m.t=='hello'){NET.seat=m.seat;NET.ready=true;lobbyDraw()}
   else if(m.t=='full')netClose('За этим столом нет мест или игра уже идёт.');
@@ -993,9 +1012,26 @@ $('goOff').onclick=()=>menuPane('poff');$('goOn').onclick=()=>menuPane('pon');$(
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>menuPane('pmain'));
 $('contb').onclick=()=>{const d=savedGame();if(d)start(d)};
 $('homeb').onclick=$('menub').onclick=showMenu;
+const EMO=['😂','😡','😱','🤬','😎','👍','🖕','🔥','💩','🍀','😭','🤡'];
+const PHR=['Привет!','Удачи!','Ёбаный в рот!','Пиздец…','Охуеть!','Держи, сука!','Нихуя себе бросок','Блядь, опять','Да ну нахуй','Ходи уже, ёпта','Хули так долго?','Ща срублю, готовься','Это подстава!','Везёт же, сука','Отъебись от моей фишки','Ну всё, тебе пиздец','Мандавошка ты','Иди нахуй со своей шестёркой','Красава!','Хорошая игра'];
+const BOT_HURT=[2,3,4,7,8,12,13,14,17,10],BOT_GLOAT=[5,15,16,9,4],sayLast={};
+function sayText(x){return typeof x=='number'?(x<100?EMO[x]:PHR[x-100]):''}
+function showBubble(seat,x){const t=sayText(x);if(!t)return;const m=document.querySelectorAll('#board .mand')[seat];if(!m)return;const r=m.getBoundingClientRect();
+  const b=document.createElement('div');b.className='bub'+(x<100?' e':'');b.innerHTML=`<span class="who" style="background:${COLORS[seat]}"></span>`+t.replace(/[<>&]/g,'');
+  b.style.left=(r.left+r.width/2)+'px';b.style.top=(r.top+r.height/2)+'px';$('bubbles').querySelectorAll('.bub').forEach(o=>{if(o.dataset.s==seat)o.remove()});b.dataset.s=seat;$('bubbles').append(b);setTimeout(()=>b.remove(),3300)}
+function sayAt(seat,x){if(!(typeof x=='number'&&(x>=0&&x<EMO.length||x>=100&&x<100+PHR.length)))return;const now=Date.now();if(now-(sayLast[seat]||0)<1200)return;sayLast[seat]=now;
+  showBubble(seat,x);if(NET&&NET.role=='host'&&NET.mq)NET.mq.pub(TOP(NET.code)+'/g',{t:'say',seat,x})}
+function sayMine(x){closeSheets();if(!inGame||!S)return;if(NET&&NET.watch)return;if(isGuest()){netSend({t:'say',x});showBubble(NET.seat,x);sayLast[NET.seat]=Date.now();return}
+  const seat=NET?NET.seat:(S.human[S.cur]?S.cur:S.human.indexOf(true)>=0?S.human.indexOf(true):2);sayAt(seat,x)}
+function botBanter(p,caps){if(isGuest())return;const vic=caps.map(c=>c[0]).find(q=>!S.human[q]);
+  if(vic!=null&&Math.random()<.6)setTimeout(()=>sayAt(vic,100+BOT_HURT[Math.floor(Math.random()*BOT_HURT.length)]),700);
+  else if(!S.human[p]&&Math.random()<.35)setTimeout(()=>sayAt(p,Math.random()<.4?[0,4,6,7][Math.floor(Math.random()*4)]:100+BOT_GLOAT[Math.floor(Math.random()*BOT_GLOAT.length)]),600)}
+$('emj').innerHTML=EMO.map((e,i)=>`<button data-say="${i}">${e}</button>`).join('');
+$('phr').innerHTML=PHR.map((e,i)=>`<button data-say="${100+i}">${e}</button>`).join('');
+$('chat').addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)sayMine(+b.dataset.say)});
 function openSheet(id){closeSheets();if(id=='settings')$('settings').querySelector('.card').insertBefore($('toggles'),$('new'));$(id).classList.add('open')}
 function closeSheets(){document.querySelectorAll('.sheet.open').forEach(x=>x.classList.remove('open'))}
-$('gearb').onclick=()=>openSheet('settings');
+$('gearb').onclick=()=>openSheet('settings');$('chatb').onclick=()=>openSheet('chat');
 function pauseGame(){if(!inGame||paused)return;paused=true;closeSheets();$('pauseov').classList.add('open')}
 function resumeGame(){if(!paused)return;paused=false;$('pauseov').classList.remove('open');resumeQ.splice(0).forEach(f=>setTimeout(f,300))}
 $('pauseb').onclick=pauseGame;$('resumeb').onclick=resumeGame;$('pmenub').onclick=()=>{paused=false;resumeQ.length=0;$('pauseov').classList.remove('open');showMenu()};
