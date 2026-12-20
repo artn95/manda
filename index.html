@@ -901,10 +901,11 @@ function netSync(th,force){if(!NET||NET.role!='host'||!NET.mq)return;syncTh=sync
 function lobbyShow(){tablesStop();$('menu').hidden=true;$('game').hidden=true;$('lobby').hidden=false;lobbyDraw()}
 function lobbyDraw(){if(!NET)return;const host=NET.role=='host';
   $('lobcode').textContent=NET.code||'';
-  $('lobnote').textContent=NET.watch?'Подключаемся к игре, сейчас покажем доску…':host?(NET.ready?''+(NET.pw?'Приватный стол, пароль: '+NET.pw+'. ':'Стол виден всем в «Играть онлайн». ')+'Можно сказать друзьям код. Пустые места займут боты.':'Создаём комнату…'):(NET.ready?'Ты в комнате. Ждём, пока админ начнёт игру.':'Подключаемся…');
+  $('lobnote').textContent=NET.watch?'Подключаемся к игре, сейчас покажем доску…':host?(NET.ready?''+(NET.pw?'Приватный стол, пароль: '+NET.pw+'. ':'Стол виден всем в «Играть онлайн». ')+'Можно сказать друзьям код. Пустые места займут боты.':'Создаём комнату…'):(NET.ready?'Ты за столом. Можешь пересесть на свободное место. Ждём, пока админ начнёт игру.':'Подключаемся…');
   const seats=NET.seats||{2:'host'};
   $('lobpl').innerHTML=SEATS.map(q=>{const col=PAL[(NET.colors||[0,1,2,3])[q]];const who=seats[q]?(q==NET.seat?'ты':(q==2?'админ':'друг')):'бот';
-    return `<div class="pl2"><span class="dot" style="background:${col.c}"></span><b>${col.n}</b><span style="margin-left:auto;color:var(--mut)">${who}</span></div>`}).join('');
+    const can=!seats[q]&&NET.role=='guest'&&NET.ready&&!NET.watch&&!NET.started;
+    return `<div class="pl2"><span class="dot" style="background:${col.c}"></span><b>${col.n}</b><span style="margin-left:auto;color:var(--mut)">${who}</span>${can?`<button class="tbtn alt" data-seat="${q}" style="margin-left:10px">Сесть сюда</button>`:''}</div>`}).join('');
   $('lobpl').hidden=!!NET.watch;
   $('lobstart').hidden=!(host&&NET.ready)}
 function netColors(){const mine=+$('color').value,rest=[0,1,2,3].filter(x=>x!=mine);return [rest[0],rest[1],mine,rest[2]]}
@@ -928,6 +929,7 @@ function hostIn(m){if(!m||!m.id)return;const C=NET.clients;let c=C[m.id];
   if(c.away&&inGame&&S){c.away=false;S.human[c.seat]=true;log(`${NAMES[c.seat]}: друг вернулся`);draw()}
   if(m.t=='ping'){if(inGame&&m.need)netSync(false,true);return}
   if(m.t=='say'){if(inGame)sayAt(c.seat,m.x);return}
+  if(m.t=='seat'){const q=+m.q;if(!inGame&&SEATS.includes(q)&&!NET.seats[q]){delete NET.seats[c.seat];c.seat=q;NET.seats[q]=c.id;NET.mq.pub(TOP(NET.code)+'/g',{t:'hello',to:c.id,seat:q});netLobby();lobbyDraw()}return}
   hostMsg(c,m)}
 // heartbeat: a friend whose phone goes quiet is played by a bot until it comes back
 setInterval(()=>{if(NET&&NET.watch){const st=inGame&&Date.now()-(NET.lastS||0)>8000;if(st!=!!NET.stale){NET.stale=st;if(inGame)draw()}}
@@ -987,6 +989,7 @@ function hostStart(){if(!NET||NET.role!='host')return;inGame=true;$('lobby').hid
   S=fresh(0);S.colors=NET.colors;S.human=[0,1,2,3].map(q=>!!NET.seats[q]);applyColors();log('Онлайн-игра. Кто начнёт: каждый бросает один кубик');draw();schedule();netLog('host: game started, seats '+JSON.stringify(NET.seats))}
 $('hostb').onclick=hostRoom;$('joinb').onclick=()=>joinRoom($('codein').value);
 $('codein').addEventListener('keydown',e=>{if(e.key=='Enter')joinRoom($('codein').value)});
+$('lobpl').onclick=e=>{const b=e.target.closest('[data-seat]');if(b&&NET&&NET.role=='guest')netSend({t:'seat',q:+b.dataset.seat})};
 $('lobstart').onclick=hostStart;$('lobcancel').onclick=()=>{netClose();showMenu('pon')};
 // ----- screens: main menu, game, settings and rules sheets -----
 let inGame=false;
