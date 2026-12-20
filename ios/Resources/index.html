@@ -54,6 +54,15 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-
 .mcard{width:min(100%,460px);background:linear-gradient(#4d2e15,#3a2210);border:2px solid #7a4d27;border-radius:26px;padding:22px 20px 18px;box-shadow:inset 0 1px 0 #fff2,0 24px 60px #000a;text-align:center}
 .mcard img{width:132px;height:132px;border-radius:30px;box-shadow:0 10px 26px #000a;display:block;margin:0 auto 10px}
 .mcard h1{margin:0}
+#tables{display:flex;flex-direction:column;gap:8px}
+.trow{display:flex;align-items:center;gap:10px;background:#ffffff10;border-radius:14px;padding:8px 10px 8px 14px;text-align:left}
+.trow .dot{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px #0004}
+.tinfo{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.tinfo b{font-weight:600}.tinfo small{color:var(--mut);font-size:13px}
+.tbtn{min-height:42px;border-radius:12px;padding:0 14px;font:500 15px Rubik,sans-serif;flex:none}.tbtn.alt{background:#ffffff18;color:var(--ink);box-shadow:none}
+.tbtn:disabled{opacity:.5}
+.tnote{color:var(--mut);font-size:14px;margin:4px 0;text-align:left}
+.pwin{width:100%;box-sizing:border-box;margin-top:8px;min-height:46px;border-radius:12px;border:2px solid #7a4d27;background:#ffffff14;color:var(--ink);font:400 17px Rubik,sans-serif;text-align:center}
+#pwrow{margin-top:10px}
 .ptitle{font:400 20px "Russo One",sans-serif;margin:6px 0 0;color:var(--ink)}
 .back{width:100%;margin-top:14px;min-height:46px;background:none;color:var(--mut);box-shadow:none;font:500 17px Rubik,sans-serif}
 #pmain .big{margin-top:14px}#pmain .sub+.big{margin-top:22px}
@@ -196,13 +205,18 @@ details li{margin:4px 0}
 </div>
 <div class="pane" id="pon" hidden>
 <p class="ptitle">Играть онлайн</p>
-<div id="colslot"></div>
 <p id="netmsg" class="sub" hidden style="color:#f3b0a0;margin:10px 0 0"></p>
-<h3>Новая игра</h3>
+<h3>Столы</h3>
+<div id="tables"></div>
+<div id="pwrow" hidden><p class="tnote" id="pwnote"></p><div class="joinrow"><input id="pwjoin" placeholder="Пароль" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false"><button id="pwgo">Войти</button></div></div>
+<h3>Свой стол</h3>
+<div id="colslot"></div>
 <div class="onl">
-<button class="big" id="hostb" style="margin-top:0">Создать комнату</button>
-<h3>Войти по коду друга</h3>
-<div class="joinrow"><input id="codein" placeholder="Код комнаты" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="joinb">Войти</button></div>
+<label class="tg" style="text-align:left;margin-top:4px"><span>Приватный стол (вход по паролю)</span><input type="checkbox" id="privck"></label>
+<input id="privpw" class="pwin" placeholder="Придумай пароль" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" hidden>
+<button class="big" id="hostb">Создать свой стол</button>
+<h3>Войти по коду</h3>
+<div class="joinrow"><input id="codein" placeholder="Код стола" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="joinb">Войти</button></div>
 </div>
 <button class="back" data-back>‹ Назад</button>
 </div>
@@ -216,7 +230,7 @@ details li{margin:4px 0}
 </div>
 </div>
 <div id="lobby" hidden><div class="mcard">
-<h1 style="font-size:30px">Онлайн-комната</h1>
+<h1 style="font-size:30px">Стол</h1>
 <div id="lobcode"></div>
 <p class="sub" id="lobnote"></p>
 <div id="lobpl" class="modes"></div>
@@ -466,7 +480,7 @@ function draw(){
   $('skipb').hidden=!(hum&&S.phase=='move'&&!busy&&canSkip());
   $('turnchip').innerHTML=S.winner!=null?'':`<span class="dot" style="background:${COLORS[S.cur]}"></span>${NAMES[S.cur]}${S.human[S.cur]?(NET&&S.cur==NET.seat?' · ты':''):' · бот'}`;
   $('status').textContent=S.winner!=null?`Победили ${NAMES[S.winner]}!`:(S.phase=='first'||S.phase=='firstwait'?'Кто начнёт? Бросают ':'Ходят ')+`${NAMES[S.cur]}${S.human[S.cur]?'':' (бот)'}`;
-  $('hint').textContent=S.winner!=null?'':!S.human[S.cur]?'Бот думает…':!LT()?'Ходит друг, ждём…':S.phase=='first'?'Брось один кубик: у кого больше, тот начинает.':S.phase=='firstwait'?'':S.phase=='pass'?'Ход переходит дальше.':S.phase=='roll'?'Брось кубики.':(S.voids&&S.voids.some(Boolean)?'Кубик упал на фишку и не играет. ':'')+(warn?warn+' ':'')+(pick==null?'Нажми на свою фишку, которой хочешь ходить.':'Теперь нажми на клетку, куда её поставить.');
+  $('hint').textContent=S.winner!=null?'':NET&&NET.watch?'Ты наблюдаешь за игрой':!S.human[S.cur]?'Бот думает…':!LT()?'Ходит друг, ждём…':S.phase=='first'?'Брось один кубик: у кого больше, тот начинает.':S.phase=='firstwait'?'':S.phase=='pass'?'Ход переходит дальше.':S.phase=='roll'?'Брось кубики.':(S.voids&&S.voids.some(Boolean)?'Кубик упал на фишку и не играет. ':'')+(warn?warn+' ':'')+(pick==null?'Нажми на свою фишку, которой хочешь ходить.':'Теперь нажми на клетку, куда её поставить.');
   if(LT()&&canSteal())$('hint').textContent='Три куша подряд: можешь забрать любую чужую фишку из дома, нажми на неё. '+$('hint').textContent;
   if(S.ret&&S.winner==null)$('hint').textContent=S.phase=='pass'?`${NAMES[S.cur]}: выкупной шестёркой ходить некуда, выкуп получился бесплатным.`:`${NAMES[S.cur]} ходят выкупную шестёрку от ${GEN[S.ret.cur]}. `+(LT()?'Нажми фишку, потом клетку.':'');
   saveGame();
@@ -476,7 +490,7 @@ function draw(){
   if(NET&&NET.role=='host')netSync(wasThrown);
   if(NET&&inGame&&(NET.stale||NET.down))$('hint').textContent=NET.role=='host'?'Нет связи с сервером, переподключаемся…':'Связь с админом прервалась, ждём…';
   if(NET){$('again').hidden=isGuest();$('new').hidden=isGuest();$('pauseb').hidden=isGuest()}else{$('again').hidden=false;$('new').hidden=false;$('pauseb').hidden=false}
-  board.style.transform=NET&&NET.seat!=2?`rotate(${{1:-90,0:180,3:90}[NET.seat]}deg)`:'';
+  board.style.transform=NET&&NET.seat!=null&&NET.seat!=2?`rotate(${{1:-90,0:180,3:90}[NET.seat]}deg)`:'';
 }
 const DP={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 // 3D dice: faces front=1, back=6, right=3, left=4, top=5, bottom=2; FACE_ROT turns the rolled value towards the viewer
@@ -837,6 +851,7 @@ function relayConnect(url,onMsg,onUp,onDown,onFail){
     sub(t){subs.push(t);if(up)raw(JSON.stringify({s:t}))},
     pub(t,obj){raw(JSON.stringify({p:t,d:obj}))},
     log(s){raw(JSON.stringify({log:String(s)}))},
+    send(o){raw(JSON.stringify(o))},room(o){raw(JSON.stringify({room:o}))},
     close(){dead=true;clearInterval(ping);clearInterval(watch);if(relayLive===api)relayLive=null;try{ws&&ws.close()}catch(_){}}};
   function open(){if(dead)return;let w;try{w=new WebSocket(url)}catch(e){onFail&&onFail();return}
     ws=w;let ok=false;const to=setTimeout(()=>{if(!ok){try{w.close()}catch(_){}}},5000);
@@ -845,6 +860,7 @@ function relayConnect(url,onMsg,onUp,onDown,onFail){
         clearInterval(ping);ping=setInterval(()=>raw('p'),5000);clearInterval(watch);
         watch=setInterval(()=>{if(up&&Date.now()-last>16000){try{w.close()}catch(_){}}},4000); // silent socket: reconnect
         api.log('connected '+navigator.userAgent.slice(0,120));onUp&&onUp()}
+      else if(m.rooms){api.onRooms&&api.onRooms(m.rooms)}
       else if(m.t){try{onMsg(m.t,m.d)}catch(err){api.log('onMsg error: '+err.message)}}};
     w.onclose=()=>{clearTimeout(to);clearInterval(ping);clearInterval(watch);const was=up;up=false;if(dead)return;
       if(!everUp){onFail&&onFail();return}
@@ -853,7 +869,7 @@ function relayConnect(url,onMsg,onUp,onDown,onFail){
   open();return api}
 function netConnect(onMsg,onUp,onDown){ // relay first; if it never answers, the public brokers
   let cur=null,dead=false,ri=0;const subs=[],RELAYS=relayList();
-  const api={sub(t){subs.push(t);cur&&cur.sub(t)},pub(t,o){cur&&cur.pub(t,o)},close(){dead=true;cur&&cur.close()}};
+  const api={sub(t){subs.push(t);cur&&cur.sub(t)},pub(t,o){cur&&cur.pub(t,o)},room(o){cur&&cur.room&&cur.room(o)},close(){dead=true;cur&&cur.close()}};
   function next(){if(dead)return;
     if(ri<RELAYS.length){cur=relayConnect(RELAYS[ri++],onMsg,onUp,onDown,()=>{cur&&cur.close();next()});}
     else cur=mqttConnect(onMsg,onUp,onDown);
@@ -869,25 +885,28 @@ function netSync(th,force){if(!NET||NET.role!='host'||!NET.mq)return;syncTh=sync
     const snd=sndQ.splice(0).slice(-2);NET.mq.pub(TOP(NET.code)+'/g',{t:'s',S:snap,th:syncTh,busy:busy&&!anim?busy:false,snd});syncTh=false};
   if(force){clearTimeout(syncTimer);go();return}
   const wait=250-(Date.now()-syncLast);if(wait<=0&&!syncTimer)go();else if(!syncTimer)syncTimer=setTimeout(go,Math.max(wait,0))}
-function lobbyShow(){$('menu').hidden=true;$('game').hidden=true;$('lobby').hidden=false;lobbyDraw()}
+function lobbyShow(){tablesStop();$('menu').hidden=true;$('game').hidden=true;$('lobby').hidden=false;lobbyDraw()}
 function lobbyDraw(){if(!NET)return;const host=NET.role=='host';
   $('lobcode').textContent=NET.code||'';
-  $('lobnote').textContent=host?(NET.ready?'Скажи друзьям этот код: они вводят его в меню, в «Играть онлайн». Пустые места займут боты.':'Создаём комнату…'):(NET.ready?'Ты в комнате. Ждём, пока админ начнёт игру.':'Подключаемся…');
+  $('lobnote').textContent=NET.watch?'Подключаемся к игре, сейчас покажем доску…':host?(NET.ready?''+(NET.pw?'Приватный стол, пароль: '+NET.pw+'. ':'Стол виден всем в «Играть онлайн». ')+'Можно сказать друзьям код. Пустые места займут боты.':'Создаём комнату…'):(NET.ready?'Ты в комнате. Ждём, пока админ начнёт игру.':'Подключаемся…');
   const seats=NET.seats||{2:'host'};
   $('lobpl').innerHTML=SEATS.map(q=>{const col=PAL[(NET.colors||[0,1,2,3])[q]];const who=seats[q]?(q==NET.seat?'ты':(q==2?'админ':'друг')):'бот';
     return `<div class="pl2"><span class="dot" style="background:${col.c}"></span><b>${col.n}</b><span style="margin-left:auto;color:var(--mut)">${who}</span></div>`}).join('');
+  $('lobpl').hidden=!!NET.watch;
   $('lobstart').hidden=!(host&&NET.ready)}
 function netColors(){const mine=+$('color').value,rest=[0,1,2,3].filter(x=>x!=mine);return [rest[0],rest[1],mine,rest[2]]}
 function alertBox(t){$('lobby').hidden=true;showMenu('pon');$('netmsg').textContent=t;$('netmsg').hidden=false}
 function netClose(msg){const n=NET;NET=null;if(n&&n.mq){try{if(n.role=='guest')n.mq.pub(TOP(n.code)+'/h',{t:'bye',id:n.id})}catch(_){}setTimeout(()=>n.mq.close(),200)}
   clearTimeout(n&&n.joinT);board.style.transform='';if(msg)alertBox(msg)}
-function hostRoom(){netClose();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<5;i++)code+=A[Math.floor(Math.random()*A.length)];
-  NET={role:'host',code,seat:2,clients:{},seats:{2:'host'},colors:netColors(),ready:false};lobbyShow();const me=NET;
+function hostRoom(){const priv=$('privck').checked,pw=$('privpw').value.trim();if(priv&&!pw){$('netmsg').textContent='Придумай пароль для приватного стола.';$('netmsg').hidden=false;$('privpw').focus();return}
+  netClose();tablesStop();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<5;i++)code+=A[Math.floor(Math.random()*A.length)];
+  NET={role:'host',code,seat:2,clients:{},seats:{2:'host'},colors:netColors(),ready:false,pw:priv?pw:''};lobbyShow();const me=NET;
   me.mq=netConnect((t,m)=>{if(NET!==me)return;hostIn(m)},()=>{if(NET!==me)return;me.down=false;me.ready=true;if(inGame){draw();netSync(false,true)}else{lobbyDraw();netLobby()}},
     why=>{if(NET!==me)return;if(why=='nobroker'){if(inGame){me.down=true;draw()}else netClose('Нет связи с сервером. Проверь интернет.')}else{me.down=true;if(inGame)draw()}});
   me.mq.sub(TOP(code)+'/h')}
 function hostIn(m){if(!m||!m.id)return;const C=NET.clients;let c=C[m.id];
   if(m.t=='join'){if(c){NET.mq.pub(TOP(NET.code)+'/g',{t:'hello',to:m.id,seat:c.seat});netLobby();return}
+    if(NET.pw&&m.pw!==NET.pw){NET.mq.pub(TOP(NET.code)+'/g',{t:'badpw',to:m.id,had:!!m.pw});return}
     const free=SEATS.find(q=>!NET.seats[q]);
     if(inGame||free==null){NET.mq.pub(TOP(NET.code)+'/g',{t:'full',to:m.id});return}
     c=C[m.id]={id:m.id,seat:free,seen:Date.now()};NET.seats[free]=m.id;NET.mq.pub(TOP(NET.code)+'/g',{t:'hello',to:m.id,seat:free});netLobby();lobbyDraw();return}
@@ -897,20 +916,45 @@ function hostIn(m){if(!m||!m.id)return;const C=NET.clients;let c=C[m.id];
   if(m.t=='ping'){if(inGame&&m.need)netSync(false,true);return}
   hostMsg(c,m)}
 // heartbeat: a friend whose phone goes quiet is played by a bot until it comes back
-setInterval(()=>{if(NET&&NET.role=='guest'&&NET.ready){const quiet=inGame&&Date.now()-(NET.lastS||0)>5000;netSend({t:'ping',need:(!inGame&&NET.started)||quiet});
+setInterval(()=>{if(NET&&NET.watch){const st=inGame&&Date.now()-(NET.lastS||0)>8000;if(st!=!!NET.stale){NET.stale=st;if(inGame)draw()}}
+  else if(NET&&NET.role=='guest'&&NET.ready){const quiet=inGame&&Date.now()-(NET.lastS||0)>5000;netSend({t:'ping',need:(!inGame&&NET.started)||quiet});
     const st=inGame&&Date.now()-(NET.lastS||0)>8000;if(st!=!!NET.stale){NET.stale=st;if(inGame)draw()}}
+  if(NET&&NET.role=='host')netRoom();
   if(NET&&NET.role=='host'&&inGame&&S&&Date.now()-syncLast>3000)netSync(false,true); // resend everything now and then
   if(NET&&NET.role=='host'&&inGame&&S)Object.values(NET.clients).forEach(c=>{if(!c.away&&Date.now()-c.seen>9000){c.away=true;netLog('host: seat '+c.seat+' silent 9s -> bot');S.human[c.seat]=false;log(`${NAMES[c.seat]}: друг пропал со связи, пока за него играет бот`);draw();schedule()}})},2000);
-function netLobby(){if(NET&&NET.mq)NET.mq.pub(TOP(NET.code)+'/g',{t:'lobby',seats:NET.seats,colors:NET.colors,started:inGame})}
-function joinRoom(code){code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4){$('netmsg').textContent='Введи код комнаты из 5 знаков.';$('netmsg').hidden=false;return}
-  netClose();const id='g'+Math.random().toString(36).slice(2,10);NET={role:'guest',code,id,seat:null,ready:false};lobbyShow();const me=NET;
-  const ask=()=>{if(NET===me&&!me.ready)me.mq.pub(TOP(code)+'/h',{t:'join',id})};
+function netRoom(){if(NET&&NET.role=='host'&&NET.mq&&NET.ready)NET.mq.room({code:NET.code,hum:Object.keys(NET.seats).length,started:inGame,end:!!(inGame&&S&&S.winner!=null),col:NET.colors[2],priv:!!NET.pw})}
+function netLobby(){netRoom();if(NET&&NET.mq)NET.mq.pub(TOP(NET.code)+'/g',{t:'lobby',seats:NET.seats,colors:NET.colors,started:inGame})}
+function joinRoom(code,pw){code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4){$('netmsg').textContent='Введи код комнаты из 5 знаков.';$('netmsg').hidden=false;return}
+  netClose();tablesStop();const id='g'+Math.random().toString(36).slice(2,10);NET={role:'guest',code,id,seat:null,ready:false};lobbyShow();const me=NET;
+  const ask=()=>{if(NET===me&&!me.ready)me.mq.pub(TOP(code)+'/h',{t:'join',id,pw:pw||''})};
   me.mq=netConnect((t,m)=>{if(NET!==me)return;if(m.to&&m.to!==id)return;guestMsg(m)},()=>{if(NET!==me)return;ask();clearTimeout(me.joinT);let n=0;me.joinT=setInterval(()=>{if(NET!==me||me.ready){clearInterval(me.joinT);return}if(++n>=5){clearInterval(me.joinT);netClose('Комната с таким кодом не найдена. Проверь код: админ должен держать комнату открытой.')}else ask()},2000)},
     why=>{if(NET!==me)return;if(why=='nobroker')netClose('Нет связи с сервером. Проверь интернет.')});
   me.mq.sub(TOP(code)+'/g')}
+function watchRoom(code){netClose();tablesStop();const id='w'+Math.random().toString(36).slice(2,10);NET={role:'guest',watch:true,code,id,seat:null,ready:true};lobbyShow();const me=NET;
+  me.joinT=setTimeout(()=>{if(NET===me&&!inGame)netClose('Эта игра уже закончилась или стол закрыт.')},12000);
+  me.mq=netConnect((t,m)=>{if(NET!==me)return;if(m.to)return;guestMsg(m)},()=>{},why=>{if(NET!==me)return;if(why=='nobroker')netClose('Нет связи с сервером. Проверь интернет.')});
+  me.mq.sub(TOP(code)+'/g')}
+// list of open tables (only through our own server)
+let TL=null;
+function tablesStart(){tablesStop();const box=$('tables');const urls=relayList();
+  if(!urls.length){box.innerHTML='<p class="tnote">Список столов работает только через свой сервер. Можно войти по коду.</p>';return}
+  box.innerHTML='<p class="tnote">Ищем столы…</p>';let i=0;
+  const go=()=>{const c=relayConnect(urls[i],()=>{},()=>{c.send({rooms:1})},()=>{},()=>{c.close();if(TL!==c)return;if(++i<urls.length){go()}else{TL=null;box.innerHTML='<p class="tnote">Сервер со столами сейчас недоступен. Можно войти по коду.</p>'}});
+    c.onRooms=tablesDraw;TL=c};go()}
+function askPw(code,note){$('pwrow').hidden=false;$('pwrow').dataset.code=code;$('pwnote').textContent=note;$('pwjoin').value='';$('pwjoin').focus()}
+function tablesStop(){if(TL){const c=TL;TL=null;c.close()}}
+function tablesDraw(list){const box=$('tables');if(!box)return;
+  if(!list.length){box.innerHTML='<p class="tnote">Сейчас свободных столов нет. Создай свой — друзья увидят его здесь.</p>';return}
+  box.innerHTML=list.map(t=>{const col=PAL[t.col]||PAL[0];const free=4-t.hum;
+    const st=t.started?'идёт игра':free>0?`ждут игроков · ${t.hum} из 4`:'мест нет';
+    const w=t.watchers>0?` · смотрят ${t.watchers}`:'';
+    const btn=t.started?(t.priv?`<button class="tbtn alt" disabled>Приватный</button>`:`<button class="tbtn alt" data-watch="${t.code}">Наблюдать</button>`):free>0?`<button class="tbtn" data-join="${t.code}"${t.priv?' data-priv="1"':''}>Сесть</button>`:`<button class="tbtn alt" disabled>Полный</button>`;
+    return `<div class="trow"><span class="dot" style="background:${col.c}"></span><span class="tinfo"><b>${t.priv?'🔒 ':''}Стол ${t.code}</b><small>${st}${w}</small></span>${btn}</div>`}).join('')}
 function guestMsg(m){if(!NET)return;
+  if(NET.watch&&m.t!='s')return;
   if(m.t=='hello'){NET.seat=m.seat;NET.ready=true;lobbyDraw()}
-  else if(m.t=='full')netClose('В комнате нет мест или игра уже идёт.');
+  else if(m.t=='full')netClose('За этим столом нет мест или игра уже идёт.');
+  else if(m.t=='badpw'){const code=NET.code;netClose();showMenu('pon');askPw(code,m.had?'Неверный пароль. Попробуй ещё раз.':`Стол ${code} приватный. Введи пароль.`)}
   else if(m.t=='lobby'){if(NET.seat==null)return;NET.seats=m.seats;NET.colors=m.colors;NET.started=m.started;lobbyDraw()}
   else if(m.t=='s'){try{NET.lastS=Date.now();if(NET.stale){NET.stale=false}const first=!inGame;S=m.S;applyColors();anim=null;busy=!!m.busy;if(m.th)thrown=true;
     if(first){inGame=true;$('lobby').hidden=true;showGame()}
@@ -935,7 +979,7 @@ $('lobstart').onclick=hostStart;$('lobcancel').onclick=()=>{netClose();showMenu(
 let inGame=false;
 function saveGame(){try{if(S&&inGame&&!busy&&!NET)localStorage.setItem('manda-game',JSON.stringify(S))}catch(_){}}
 function savedGame(){try{const d=JSON.parse(localStorage.getItem('manda-game')||'null');return d&&d.v==7&&d.pcs&&d.winner==null?d:null}catch(_){return null}}
-function menuPane(id){['pmain','poff','pon','pset'].forEach(x=>$(x).hidden=x!=id);if(id=='poff')$('swatches').closest('#colblk')&&$('startb').before($('colblk'));if(id=='pon')$('colslot').append($('colblk'));$('netmsg').hidden=true;$('menu').scrollTop=0;try{$('menu').querySelector('.mcard').scrollIntoView({block:'start'})}catch(_){}}
+function menuPane(id){$('pwrow').hidden=true;if(id=='pon')setTimeout(tablesStart,0);else tablesStop();['pmain','poff','pon','pset'].forEach(x=>$(x).hidden=x!=id);if(id=='poff')$('swatches').closest('#colblk')&&$('startb').before($('colblk'));if(id=='pon')$('colslot').append($('colblk'));$('netmsg').hidden=true;$('menu').scrollTop=0;try{$('menu').querySelector('.mcard').scrollIntoView({block:'start'})}catch(_){}}
 function showMenu(pane){if(NET&&inGame)netClose();$('lobby').hidden=true;clearTimeout(timer);clearTimeout(passT);saveGame();inGame=false;closeSheets();$('game').hidden=true;$('menu').hidden=false;$('menuToggles').append($('toggles'));
   const sv=savedGame();$('contb').hidden=!sv;$('startb').textContent=sv?'Новая игра':'Начать игру';$('startb').classList.toggle('alt',!!sv);menuPane(typeof pane=='string'?pane:'pmain');
   try{const m=localStorage.getItem('manda-mode'),c=localStorage.getItem('manda-color');if(m!=null)$('mode').value=m;if(c!=null)$('color').value=c}catch(_){}
@@ -946,6 +990,11 @@ function menuSel(){document.querySelectorAll('#modes .opt').forEach(b=>b.setAttr
 $('modes').onclick=e=>{const b=e.target.closest('[data-mode]');if(b){$('mode').value=b.dataset.mode;menuSel()}};
 $('swatches').onclick=e=>{const b=e.target.closest('[data-color]');if(b){$('color').value=b.dataset.color;menuSel()}};
 $('startb').onclick=()=>{$('netmsg').hidden=true;try{localStorage.setItem('manda-mode',$('mode').value);localStorage.setItem('manda-color',$('color').value)}catch(_){}newGame()};
+$('privck').onchange=()=>{$('privpw').hidden=!$('privck').checked;if($('privck').checked)$('privpw').focus()};
+$('pwgo').onclick=()=>joinRoom($('pwrow').dataset.code,$('pwjoin').value.trim());
+$('tables').onclick=e=>{const j=e.target.closest('[data-join]'),w=e.target.closest('[data-watch]');
+  if(j){const code=j.dataset.join;if(j.dataset.priv)askPw(code,`Стол ${code} приватный. Введи пароль.`);else joinRoom(code)}
+  else if(w)watchRoom(w.dataset.watch)};
 $('goOff').onclick=()=>menuPane('poff');$('goOn').onclick=()=>menuPane('pon');$('goSet').onclick=()=>menuPane('pset');
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>menuPane('pmain'));
 $('contb').onclick=()=>{const d=savedGame();if(d)start(d)};

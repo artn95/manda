@@ -44,6 +44,27 @@ systemctl daemon-reload
 systemctl enable --now mandavoshka
 systemctl restart mandavoshka
 
+# auto-update: every minute fetch the latest relay.js from the repo, restart only if it changed
+curl -fsSL "${SRC%relay.js}update.sh" -o "$DIR/update.sh"; chmod 755 "$DIR/update.sh"
+cat > /etc/systemd/system/mandavoshka-update.service <<EOF
+[Unit]
+Description=Update Mandavoshka game relay
+[Service]
+Type=oneshot
+ExecStart=$DIR/update.sh
+EOF
+cat > /etc/systemd/system/mandavoshka-update.timer <<EOF
+[Unit]
+Description=Update Mandavoshka game relay every minute
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+[Install]
+WantedBy=timers.target
+EOF
+systemctl daemon-reload
+systemctl enable --now mandavoshka-update.timer
+
 if command -v ufw >/dev/null && ufw status | grep -q active; then ufw allow "$PORT"/tcp >/dev/null; fi
 if command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
   firewall-cmd --permanent --add-port="$PORT"/tcp >/dev/null && firewall-cmd --reload >/dev/null; fi
@@ -55,6 +76,7 @@ if curl -fsS "http://127.0.0.1:$PORT/" >/dev/null; then
   echo "ГОТОВО. Сервер игры работает: ws://$IP:$PORT"
   echo "Проверка из браузера: http://$IP:$PORT"
   echo "Журнал: journalctl -u mandavoshka -f"
+  echo "Автообновление включено: сервер сам берёт новую версию раз в минуту."
 else
   echo "Сервис не ответил. Журнал: journalctl -u mandavoshka -n 50"; exit 1
 fi

@@ -71,12 +71,25 @@ server.on('upgrade', (req, sock) => {
     if (!clients.has(c)) return;
     clients.delete(c);
     for (const t of c.topics) { const s = subs.get(t); if (s) { s.delete(c); if (!s.size) subs.delete(t); } }
+    if (c.table) { log('  table', c.table.code, 'closed'); c.table = null; }
+    pushTables();
     log('- client', c.id, why || '', 'rooms', [...c.rooms].join(',') || '-', '(' + clients.size + ' online)');
   };
   sock.on('close', () => bye('closed'));
   sock.on('error', e => bye('error ' + e.code));
 });
 
+function tables() {
+  const seen = new Set(), out = [];
+  for (const c of clients) if (c.table && !c.table.end && !seen.has(c.table.code)) { seen.add(c.table.code); out.push({ ...c.table, watchers: 0 }); }
+  for (const t of out) { const s = subs.get('mandavoshka/v1/' + t.code + '/g'); t.watchers = Math.max(0, (s ? s.size : 0) - (t.hum - 1)); }
+  return out.sort((a, b) => (a.started - b.started) || (b.hum - a.hum));
+}
+let pushT = null;
+function pushTables() { // at most 2 updates a second to everyone looking at the list
+  if (pushT) return;
+  pushT = setTimeout(() => { pushT = null; const list = tables(); for (const c of clients) if (c.watchTables) c.send({ rooms: list }); }, 500);
+}
 const counts = new Map(); // room -> messages since last report
 function onText(c, s) {
   if (s === 'p') { c.send('q'); return; } // app-level ping
@@ -85,12 +98,24 @@ function onText(c, s) {
     c.topics.add(m.s); c.rooms.add(room(m.s));
     if (!subs.has(m.s)) subs.set(m.s, new Set());
     subs.get(m.s).add(c);
+    if (/\/g$/.test(m.s)) pushTables();
     log('  client', c.id, 'sub', m.s);
   } else if (m.p) {
     const set = subs.get(m.p); const out = JSON.stringify({ t: m.p, d: m.d });
     const r = room(m.p); counts.set(r, (counts.get(r) || 0) + 1);
     if (m.d && m.d.t && m.d.t !== 's' && m.d.t !== 'ping') log('  room', r, 'client', c.id, '->', m.d.t);
     if (set) for (const o of set) if (o !== c) { try { if (!o.sock.destroyed) o.sock.write(frame(1, Buffer.from(out))); } catch (_) {} }
+  } else if (m.room) { // a host announces its table
+    const r = m.room, code = String(r.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (!code) return;
+    const info = { code, hum: Math.max(0, Math.min(4, r.hum | 0)), started: !!r.started, end: !!r.end, col: Math.max(0, Math.min(3, r.col | 0)), priv: !!r.priv };
+    const prev = c.table ? JSON.stringify(c.table) : '';
+    c.table = info; c.tableAt = Date.now();
+    if (!prev) log('  table', code, 'opened by client', c.id);
+    if (prev !== JSON.stringify(info)) pushTables();
+  } else if (m.rooms) { // a phone wants the list of tables
+    c.watchTables = !!(m.rooms === 1 || m.rooms === true);
+    c.send({ rooms: tables() });
   } else if (m.log) {
     log('  LOG client', c.id, String(m.log).slice(0, 500));
   }
