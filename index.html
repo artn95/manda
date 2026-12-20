@@ -801,7 +801,7 @@ function mqttConnect(onMsg,onUp,onDown){
     w.onerror=()=>{}}
   open();return api}
 // own game server (relay): plain JSON over WebSocket; tried first, public MQTT brokers are the fallback
-const RELAY_DEFAULT='';
+const RELAY_DEFAULT='ws://212.34.128.76:8787';
 const relayUrl=v=>{v=(v||'').trim().replace(/\/+$/,'');if(!v)return '';if(!/^wss?:\/\//i.test(v))v=(/^https:/i.test(v)?'wss://':'ws://')+v.replace(/^https?:\/\//i,'');if(!/:\d+$/.test(v.replace(/^wss?:\/\//i,''))&&/^ws:/i.test(v))v+=':8787';return v};
 function relayList(){const m=location.search.match(/relay=([^&]+)/);if(m)return [decodeURIComponent(m[1])];let l='';try{l=localStorage.getItem('manda-relay')||''}catch(_){}return [relayUrl(l),RELAY_DEFAULT].filter((x,i,a)=>x&&a.indexOf(x)==i)}
 let relayLive=null;
