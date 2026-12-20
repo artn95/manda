@@ -23,6 +23,8 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-
 .joinrow{display:flex;gap:8px;margin-top:10px}
 .joinrow input{flex:1;min-height:52px;border-radius:14px;border:2px solid #7a4d27;background:#ffffff14;color:var(--ink);font:400 22px "Russo One",sans-serif;letter-spacing:4px;text-align:center;text-transform:uppercase}
 .joinrow button{min-height:52px;border-radius:14px;padding:0 20px}
+#srvin{width:100%;box-sizing:border-box;margin-top:10px;min-height:40px;border-radius:12px;border:1px solid #7a4d2799;background:#ffffff0d;color:var(--ink);font:400 15px Rubik,sans-serif;text-align:center}
+#srvin::placeholder{color:var(--mut)}
 .joinrow input::placeholder{font:400 16px Rubik,sans-serif;letter-spacing:0;text-transform:none;color:var(--mut)}
 .pl2{display:flex;align-items:center;gap:12px;background:#ffffff10;border-radius:14px;padding:10px 14px;text-align:left}
 .pl2 .dot{width:22px;height:22px}
@@ -185,6 +187,7 @@ details li{margin:4px 0}
 <div class="onl">
 <button class="big alt" id="hostb" style="margin-top:0">Создать комнату</button>
 <div class="joinrow"><input id="codein" placeholder="Код комнаты" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="joinb">Войти</button></div>
+<input id="srvin" placeholder="Свой сервер: IP (необязательно)" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url">
 </div>
 <div id="menuToggles"></div>
 </div>
@@ -237,7 +240,7 @@ details li{margin:4px 0}
 <li><span class="e">🪓</span><span><b>Рубка.</b> Встал на чужую фишку — срубил, она в плену у тебя, в углу у твоей мандалы. Рубить обязательно, даже через выход по 6 и второй кубик. Только рубка на втором круге (когда фишка проходит мимо своего дома) — по желанию. Мог срубить, но не срубил — фишка, которая могла рубить, уходит в <b>болото</b> (центр), даже если зашла домой. Если она ещё была в мандале — в болото уходит фишка, которой сходил. Из болота выходят в два шага: первой шестёркой фишку подтягивают на свою клетку рядом с болотом, второй шестёркой — забирают обратно в свою мандалу, как будто с нуля (нажми фишку, потом любое место своей мандалы).</span></li>
 <li><span class="e">💰</span><span><b>Выкуп.</b> Свою срубленную фишку выкупают шестёркой: нажми свою фишку в углу у того, у кого хочешь выкупить. Сначала ты доигрываешь свой ход, а сразу после него тот, у кого выкупили, <b>ходит эту шестёрку</b>. Шестёрка не копится на потом. Эту шестёрку можно сходить как угодно, в том числе выкупить ею свою фишку у любого игрока. Ход надо делать полностью: выкупить нельзя, если из-за этого пропадёт второй кубик (например, 6-4, а четвёркой после выкупа ходить нечем, хотя без выкупа можно выставить фишку и пройти 4). С 6-6 можно выкупить две фишки.</span></li>
 <li><span class="e">🏠</span><span><b>Дом.</b> Пять клеток с точками в середине своего луча. Заходить точно на свободную клетку, не перепрыгивая свои фишки; потом можно двигать глубже. Можно не заходить и пойти на второй круг. Если осталась последняя фишка и точного числа нет, можно нажать «Пропустить» и не идти на второй круг.</span></li>
-<li><span class="e">🌐</span><span><b>Онлайн.</b> В меню нажми «Создать комнату» и скажи друзьям код из 5 знаков. Они вводят его у себя и нажимают «Войти». Каждый видит доску со своей стороны и ходит только своим цветом. Пустые места займут боты. Если у друга пропала связь, за него ходит бот, пока он не вернётся. Нужен интернет у всех.</span></li>
+<li><span class="e">🌐</span><span><b>Онлайн.</b> В меню нажми «Создать комнату» и скажи друзьям код из 5 знаков. Они вводят его у себя и нажимают «Войти». Каждый видит доску со своей стороны и ходит только своим цветом. Пустые места займут боты. Если у друга пропала связь, за него ходит бот, пока он не вернётся. Нужен интернет у всех. Для стабильной связи впиши адрес своего сервера в поле «Свой сервер» (всем игрокам одинаково).</span></li>
 <li><span class="e">🏆</span><span><b>Победа.</b> Побеждает тот, кто первым загнал домой все 5 фишек.</span></li>
 </ul></div></div>
 <div id="win"><div><h2 id="wint"></h2><button id="again">Ещё раз</button></div></div>
@@ -799,7 +802,8 @@ function mqttConnect(onMsg,onUp,onDown){
   open();return api}
 // own game server (relay): plain JSON over WebSocket; tried first, public MQTT brokers are the fallback
 const RELAY_DEFAULT='';
-const RELAYS=(()=>{const m=location.search.match(/relay=([^&]+)/);if(m)return [decodeURIComponent(m[1])];let l='';try{l=localStorage.getItem('manda-relay')||''}catch(_){}return [l,RELAY_DEFAULT].filter(Boolean)})();
+const relayUrl=v=>{v=(v||'').trim().replace(/\/+$/,'');if(!v)return '';if(!/^wss?:\/\//i.test(v))v=(/^https:/i.test(v)?'wss://':'ws://')+v.replace(/^https?:\/\//i,'');if(!/:\d+$/.test(v.replace(/^wss?:\/\//i,''))&&/^ws:/i.test(v))v+=':8787';return v};
+function relayList(){const m=location.search.match(/relay=([^&]+)/);if(m)return [decodeURIComponent(m[1])];let l='';try{l=localStorage.getItem('manda-relay')||''}catch(_){}return [relayUrl(l),RELAY_DEFAULT].filter((x,i,a)=>x&&a.indexOf(x)==i)}
 let relayLive=null;
 function netLog(s){try{relayLive&&relayLive.log(s)}catch(_){}}
 window.addEventListener('error',e=>netLog('JS error: '+(e.message||'')+' @'+(e.lineno||'')));
@@ -825,7 +829,7 @@ function relayConnect(url,onMsg,onUp,onDown,onFail){
     w.onerror=()=>{}}
   open();return api}
 function netConnect(onMsg,onUp,onDown){ // relay first; if it never answers, the public brokers
-  let cur=null,dead=false,ri=0;const subs=[];
+  let cur=null,dead=false,ri=0;const subs=[],RELAYS=relayList();
   const api={sub(t){subs.push(t);cur&&cur.sub(t)},pub(t,o){cur&&cur.pub(t,o)},close(){dead=true;cur&&cur.close()}};
   function next(){if(dead)return;
     if(ri<RELAYS.length){cur=relayConnect(RELAYS[ri++],onMsg,onUp,onDown,()=>{cur&&cur.close();next()});}
@@ -899,6 +903,8 @@ function hostMsg(c,m){if(!NET||NET.role!='host'||!inGame||!S||S.winner!=null)ret
 }
 function hostStart(){if(!NET||NET.role!='host')return;inGame=true;$('lobby').hidden=true;showGame();clearTimeout(timer);clearTimeout(passT);pick=null;busy=false;anim=null;
   S=fresh(0);S.colors=NET.colors;S.human=[0,1,2,3].map(q=>!!NET.seats[q]);applyColors();log('Онлайн-игра. Кто начнёт: каждый бросает один кубик');draw();schedule();netLog('host: game started, seats '+JSON.stringify(NET.seats))}
+try{$('srvin').value=localStorage.getItem('manda-relay')||''}catch(_){}
+$('srvin').onchange=()=>{try{localStorage.setItem('manda-relay',$('srvin').value.trim())}catch(_){}};
 $('hostb').onclick=hostRoom;$('joinb').onclick=()=>joinRoom($('codein').value);
 $('codein').addEventListener('keydown',e=>{if(e.key=='Enter')joinRoom($('codein').value)});
 $('lobstart').onclick=hostStart;$('lobcancel').onclick=()=>{netClose();showMenu()};
