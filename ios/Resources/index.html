@@ -211,7 +211,7 @@ details li{margin:4px 0}
 <li><span class="e">👑</span><span><b>Три куша подряд.</b> Выбросил дубль три раза подряд — можешь забрать себе <b>любую чужую фишку, которая уже дома</b>: нажми на неё. Она уходит к тебе в плен, хозяин выкупает её шестёркой. Право не сгорает, пока не используешь. Перекидка за третий куш остаётся.</span></li>
 <li><span class="e">🚫</span><span><b>Без перепрыгиваний.</b> Перепрыгивать фишки нельзя, ни свои, ни чужие: можно только встать на чужую и срубить. Фишки в домиках и на клетках-шестёрках не мешают.</span></li>
 <li><span class="e">🪓</span><span><b>Рубка.</b> Встал на чужую фишку — срубил, она в плену у тебя, в углу у твоей мандалы. Рубить обязательно, даже через выход по 6 и второй кубик. Только рубка на втором круге (когда фишка проходит мимо своего дома) — по желанию. Мог срубить, но не срубил — фишка, которая могла рубить, уходит в <b>болото</b> (центр), даже если зашла домой. Если она ещё была в мандале — в болото уходит фишка, которой сходил. Из болота выходят в два шага: первой шестёркой фишку подтягивают на свою клетку рядом с болотом, второй шестёркой — забирают обратно в свою мандалу, как будто с нуля (нажми фишку, потом любое место своей мандалы).</span></li>
-<li><span class="e">💰</span><span><b>Выкуп.</b> Свою срубленную фишку выкупают шестёркой: нажми свою фишку в углу у того, у кого хочешь выкупить. Сначала ты доигрываешь свой ход, а сразу после него тот, у кого выкупили, <b>ходит эту шестёрку</b>. Шестёрка не копится на потом. Ход надо делать полностью: выкупить нельзя, если из-за этого пропадёт второй кубик (например, 6-4, а четвёркой после выкупа ходить нечем, хотя без выкупа можно выставить фишку и пройти 4). С 6-6 можно выкупить две фишки.</span></li>
+<li><span class="e">💰</span><span><b>Выкуп.</b> Свою срубленную фишку выкупают шестёркой: нажми свою фишку в углу у того, у кого хочешь выкупить. Сначала ты доигрываешь свой ход, а сразу после него тот, у кого выкупили, <b>ходит эту шестёрку</b>. Шестёрка не копится на потом. Эту шестёрку можно сходить как угодно, в том числе выкупить ею свою фишку у любого игрока. Ход надо делать полностью: выкупить нельзя, если из-за этого пропадёт второй кубик (например, 6-4, а четвёркой после выкупа ходить нечем, хотя без выкупа можно выставить фишку и пройти 4). С 6-6 можно выкупить две фишки.</span></li>
 <li><span class="e">🏠</span><span><b>Дом.</b> Пять клеток с точками в середине своего луча. Заходить точно на свободную клетку, не перепрыгивая свои фишки; потом можно двигать глубже. Можно не заходить и пойти на второй круг. Если осталась последняя фишка и точного числа нет, можно нажать «Пропустить» и не идти на второй круг.</span></li>
 <li><span class="e">🏆</span><span><b>Победа.</b> Побеждает тот, кто первым загнал домой все 5 фишек.</span></li>
 </ul></div></div>
@@ -317,6 +317,9 @@ const usable=di=>di=='s'?S.dice.length>=2&&!S.used[0]&&!S.used[1]:!S.used[di];
 // a turn must be played in full: buying a piece back with a 6 is allowed only if the other dice can still be played as fully as without buying
 function maxUse(){const A=actionsRaw();let best=0;const left=S.used.filter(u=>!u).length;
   for(const a of A){const undo=applySim(a);const n=(a.di=='s'?2:1)+maxUse();undo();if(n>best)best=n;if(best>=left)break}return best}
+// a turn is played in full: only moves after which the most dice can still be used (e.g. 6-3: enter home with the 3, keep the 6 for a buy-back)
+function fullActions(){const A=actions();if(A.length<2)return A;
+  const n=A.map(a=>{const u=applySim(a);const k=(a.di=='s'?2:1)+maxUse();u();return k});const m=Math.max(...n);return A.filter((a,i)=>n[i]>=m)}
 function actions(){const A=actionsRaw();if(!A.some(a=>a.buy!=null))return A;
   const full=maxUse();return A.filter(a=>{if(a.buy==null)return true;const undo=applySim(a);const n=1+maxUse();undo();return n>=full})}
 // your last piece can't get home with these dice and could only go round again: you may skip instead
@@ -328,7 +331,7 @@ function actionsRaw(){
   [...S.dice.map((_,i)=>i),'s'].forEach(di=>{if(!usable(di))return;const d=dval(di),sum=di=='s';
     const add=x=>{o.push(x);if(isRing(x.to)&&SAFE.has(ri(p,x.to))&&!inHouse(ri(p,x.to)))o.push({...x,hide:true,cap:[]})};
     for(let k=0;k<NP;k++){let m=plan(p,k,d,sum);if(m)(Array.isArray(m)?m:[m]).forEach(x=>add({di,k,...x}));if(!sum)jumpPlans(p,k,d).forEach(j=>add({di,k,...j}))}
-    if(!sum&&d==6&&!S.ret)for(let q=0;q<4;q++)if(q!=p)S.pcs[p].forEach((v,k)=>{if(v==PRIS+q)o.push({di,k,buy:q,cap:[]})});
+    if(!sum&&d==6&&!S.noBuy)for(let q=0;q<4;q++)if(q!=p)S.pcs[p].forEach((v,k)=>{if(v==PRIS+q)o.push({di,k,buy:q,cap:[]})});
   });
   return o;
 }
@@ -351,7 +354,7 @@ let MAND='';
  MAND='';}
 
 function draw(){
-  const acts=S.phase=='move'&&S.human[S.cur]&&S.winner==null&&!busy?actions().filter(a=>a.buy==null):[];
+  const acts=S.phase=='move'&&S.human[S.cur]&&S.winner==null&&!busy?fullActions().filter(a=>a.buy==null):[];
   const can=[...new Set(acts.map(a=>a.k))];
   if(acts.length){const P=S.pcs[S.cur],k0=P.indexOf(PAD),six=S.dice.some((d,i)=>d==6&&!S.used[i]);
     const exitAfter=a=>{const u=applySim(a);const ok=actions().some(x=>S.pcs[S.cur][x.k]==YARD||S.pcs[S.cur][x.k]==SWAMP?x.to==PAD:false);u();return ok};
@@ -647,8 +650,8 @@ async function actCombo([a1,a2]){
 }
 // the player we buy from moves that 6 at once: guess their best move (it may hit us, or hit someone else)
 function simGift(q){
-  const keep={cur:S.cur,dice:S.dice,used:S.used,ret:S.ret},kp=S.pcs.map(x=>x.slice()),kh=S.hid.map(x=>x.slice());
-  S.cur=q;S.dice=[6];S.used=[false];S.ret={};
+  const keep={cur:S.cur,dice:S.dice,used:S.used,noBuy:S.noBuy},kp=S.pcs.map(x=>x.slice()),kh=S.hid.map(x=>x.slice());
+  S.cur=q;S.dice=[6];S.used=[false];S.noBuy=true;
   let best=null,bs=-1e9;actionsRaw().forEach(a=>{const v=evalAfter(a)+(a.cap.length?20:0);if(v>bs){bs=v;best=a}});
   if(best){S.pcs[q][best.k]=best.to;S.hid[q][best.k]=!!best.hide;best.cap.forEach(([x,j])=>{S.pcs[x][j]=PRIS+q;S.hid[x][j]=false})}
   const after={pcs:S.pcs,hid:S.hid};Object.assign(S,keep);
@@ -657,7 +660,7 @@ function simGift(q){
 function stateScore(p){let sc=value(p);for(let q=0;q<4;q++)if(q!=p)sc-=value(q)*.45;return sc}
 // look ahead over the whole turn: try every order of the remaining dice and keep the best line
 function search(depth,root){
-  const p=S.cur;let A=actions();
+  const p=S.cur;let A=root?fullActions():actions();
   if(!A.length||depth==0)return {s:stateScore(p)};
   if(root){let c=A.filter(mustCap);if(!c.length)c=A.filter(leadsToCap);if(c.length)A=c} // capturing is compulsory
   if(A.length>14)A=A.map(a=>[evalAfter(a),a]).sort((x,y)=>y[0]-x[0]).slice(0,14).map(x=>x[1]);
